@@ -1,0 +1,265 @@
+{
+  "title": "Detecting Land Cover Change in Multitemporal Satellite Imagery",
+  "passages": [
+    {
+      "en": "Detecting Land Cover Change in Multitemporal Satellite Imagery",
+      "zh": "利用多时相卫星影像检测土地覆盖变化"
+    },
+    {
+      "en": "Earth Observation Group",
+      "zh": "地球观测研究组"
+    },
+    {
+      "en": "Geospatial Methods Series",
+      "zh": "地理空间方法系列"
+    },
+    {
+      "en": "Abstract",
+      "zh": "摘要"
+    },
+    {
+      "en": "Multitemporal satellite imagery provides a record of how land cover changes over time.",
+      "zh": "多时相卫星影像记录了土地覆盖随时间的变化。"
+    },
+    {
+      "en": "In river floodplains, however, seasonal variations in water level can obscure the distinction between temporary flooding and persistent changes in land cover.",
+      "zh": "然而，在河流泛滥平原上，水位的季节性波动可能使短期淹水与持续性土地覆盖变化难以区分。"
+    },
+    {
+      "en": "We describe a method for comparing observations from similar stages of the annual flood cycle.",
+      "zh": "本文介绍了一种比较年内洪水周期相近阶段观测结果的方法。"
+    },
+    {
+      "en": "A schematic example shows how a third observation can alter the interpretation of an apparent shift in the riverbank.",
+      "zh": "示例图说明，加入第三次观测后，研究者对河岸表观位移的解释可能随之改变。"
+    },
+    {
+      "en": "We then outline a sampling strategy for assessing change along uncertain boundaries.",
+      "zh": "随后，我们概述了一种用于评估不确定边界沿线变化的抽样策略。"
+    },
+    {
+      "en": "Keywords",
+      "zh": "关键词"
+    },
+    {
+      "en": "change detection, satellite imagery, floodplains, seasonality",
+      "zh": "变化检测、卫星影像、泛滥平原、季节性"
+    },
+    {
+      "en": "1. Introduction",
+      "zh": "1. 引言"
+    },
+    {
+      "en": "A river can appear wider in a satellite image for two very different reasons.",
+      "zh": "卫星影像中河面变宽可能有两种截然不同的原因。"
+    },
+    {
+      "en": "Water may have spread across low ground after heavy rainfall, or erosion may have removed part of the bank.",
+      "zh": "强降雨后，河水可能漫过低洼地带，也可能是侵蚀造成部分河岸流失。"
+    },
+    {
+      "en": "Both processes turn a strip of land into open water at the time of observation.",
+      "zh": "在观测时刻，这两种过程都会使一条带状陆地变为开阔水面。"
+    },
+    {
+      "en": "Only one requires a lasting change in the position of the bank.",
+      "zh": "其中只有侵蚀必然涉及河岸位置的持久改变。"
+    },
+    {
+      "en": "The distinction matters when maps inform decisions about land use.",
+      "zh": "当地图用于辅助土地利用决策时，这一区分尤为重要。"
+    },
+    {
+      "en": "For example, a farmer may resume cultivation after floodwater recedes, whereas the loss of a field to erosion can require a permanent adjustment to its boundary.",
+      "zh": "例如，洪水退去后农民可以恢复耕作，而侵蚀造成的农田损失则可能需要永久调整田界。"
+    },
+    {
+      "en": "A useful change map therefore needs a clear definition of the process it is intended to capture.",
+      "zh": "因此，要让变化图具有实用价值，首先需要明确界定拟监测的过程。"
+    },
+    {
+      "en": "Here we examine a simple question.",
+      "zh": "本文考察一个简单的问题。"
+    },
+    {
+      "en": "When water replaces land in one image, what additional evidence would justify mapping that transition as persistent?",
+      "zh": "当某幅影像中原本的陆地变为水面时，还需要哪些证据才能将这一转变标为持续性变化？"
+    },
+    {
+      "en": "2. Comparing river stages",
+      "zh": "2. 不同河流水位下的比较"
+    },
+    {
+      "en": "Consider three observations of a single bend in a river.",
+      "zh": "设想对同一处河湾进行了三次观测。"
+    },
+    {
+      "en": "The first and third images show the river at comparable low stages, with a high stage between them.",
+      "zh": "首次和第三次成像时河流水位均较低且相近，第二次成像时水位较高。"
+    },
+    {
+      "en": "The diagrams below isolate the role of water level by holding the viewing geometry and the spatial resolution constant.",
+      "zh": "下图固定了观测几何条件和空间分辨率，以单独考察水位的影响。"
+    },
+    {
+      "en": "A   Initial low water",
+      "zh": "A   首次低水位"
+    },
+    {
+      "en": "B   High water",
+      "zh": "B   高水位"
+    },
+    {
+      "en": "C   Return to low water",
+      "zh": "C   再次出现低水位"
+    },
+    {
+      "en": "Figure 1.",
+      "zh": "图 1。"
+    },
+    {
+      "en": "Schematic river margins.",
+      "zh": "河流边界示意图。"
+    },
+    {
+      "en": "Circles mark the same location in each image.",
+      "zh": "圆圈标出了各幅影像中的同一位置。"
+    },
+    {
+      "en": "Comparing A with B alone would identify a band of new water along both banks.",
+      "zh": "如果只比较图 A 和图 B，就会在两岸都识别出一条新增水带。"
+    },
+    {
+      "en": "Much of this band disappears in C.",
+      "zh": "在图 C 中，这条水带的大部分区域已不复存在。"
+    },
+    {
+      "en": "The small inlet inside the circle remains visible, making it a candidate for further investigation.",
+      "zh": "圆圈内的小型凹湾依然可见，值得进一步调查。"
+    },
+    {
+      "en": "Its persistence across two images cannot establish the cause of the change.",
+      "zh": "仅凭该凹湾在两幅影像中持续存在，尚无法判定变化原因。"
+    },
+    {
+      "en": "2.1. Checking alignment",
+      "zh": "2.1. 检查影像配准"
+    },
+    {
+      "en": "Before comparing the water masks, align the images using stable features on dry ground.",
+      "zh": "比较水体掩膜之前，应利用旱地上的稳定地物进行影像配准。"
+    },
+    {
+      "en": "Road intersections away from the floodplain can serve as control points.",
+      "zh": "远离泛滥平原的道路交叉点可用作控制点。"
+    },
+    {
+      "en": "Reserve a separate set of points to measure the residual displacement after alignment.",
+      "zh": "另留一组独立检查点，用于测量配准后的残余位移。"
+    },
+    {
+      "en": "If the width of the inlet is similar to this displacement, a small registration error might explain the apparent shift.",
+      "zh": "如果凹湾的宽度与这一位移相近，微小的配准误差便可能解释这种表观位移。"
+    },
+    {
+      "en": "Flag the location as uncertain until a new observation resolves the ambiguity.",
+      "zh": "在获得能够消除歧义的新观测之前，应将该位置标为不确定。"
+    },
+    {
+      "en": "3. Assessing mapped change",
+      "zh": "3. 评估制图结果中的变化"
+    },
+    {
+      "en": "A validation sample should also include places where the map indicates no change.",
+      "zh": "验证样本应涵盖地图显示为未发生变化的区域。"
+    },
+    {
+      "en": "Otherwise, a survey of mapped inlets might detect false alarms while overlooking new inlets that the map missed.",
+      "zh": "否则，仅调查图中标出的凹湾虽然可以发现误报，却可能忽略地图漏检的新增凹湾。"
+    },
+    {
+      "en": "One option is to divide the study area into three strata and draw a random sample from each.",
+      "zh": "一种可行的做法是将研究区划分为三个层，并在每层内随机抽样。"
+    },
+    {
+      "en": "Map stratum",
+      "zh": "制图分层"
+    },
+    {
+      "en": "Question for independent review",
+      "zh": "独立复核要回答的问题"
+    },
+    {
+      "en": "Persistent water gain",
+      "zh": "持续新增水面"
+    },
+    {
+      "en": "Does water remain at a comparable low stage?",
+      "zh": "在相近的低水位条件下，该处是否仍为水面？"
+    },
+    {
+      "en": "Stable land or water",
+      "zh": "稳定陆地或水面"
+    },
+    {
+      "en": "Is there a transition missing from the map?",
+      "zh": "地图是否遗漏了某一转变？"
+    },
+    {
+      "en": "Uncertain boundary",
+      "zh": "不确定边界"
+    },
+    {
+      "en": "Can a finer image resolve the bank position?",
+      "zh": "更高分辨率的影像能否确定河岸位置？"
+    },
+    {
+      "en": "Table 1.",
+      "zh": "表 1。"
+    },
+    {
+      "en": "Suggested checks for each sampling stratum.",
+      "zh": "各抽样层的建议核查项目。"
+    },
+    {
+      "en": "For each sampled location, a reviewer can compare the map with independent imagery acquired under similar conditions.",
+      "zh": "复核人员可将各抽样位置的制图结果与相近条件下获取的独立影像进行比较。"
+    },
+    {
+      "en": "If narrow boundary zones receive a larger share of the sample than their area would imply, estimates for the entire floodplain must account for those unequal sampling probabilities.",
+      "zh": "如果狭窄边界带的样本占比高于其面积占比，在估计整个泛滥平原的情况时，就必须考虑各处抽样概率的差异。"
+    },
+    {
+      "en": "4. Interpretation and limitations",
+      "zh": "4. 结果解读与局限性"
+    },
+    {
+      "en": "Matching river stages reduces one source of ambiguity, but other factors remain.",
+      "zh": "匹配河流水位可以减少一类歧义，但其他因素的影响仍然存在。"
+    },
+    {
+      "en": "Shadows can resemble open water, and vegetation can hide shallow inundation.",
+      "zh": "阴影可能与开阔水面的影像特征相似，植被也可能遮挡浅层积水。"
+    },
+    {
+      "en": "A longer time series can help determine whether the inlet survives subsequent flood cycles.",
+      "zh": "更长的时间序列有助于判断该凹湾在后续洪水周期中是否仍然存在。"
+    },
+    {
+      "en": "The key decision is how long a transition must last to answer the question at hand.",
+      "zh": "关键在于，根据当前的研究问题确定一次转变需要持续多久。"
+    },
+    {
+      "en": "A flood response team may need the full extent of water in B, while a survey of bank erosion would focus on the smaller area still visible in C.",
+      "zh": "洪水应急团队可能需要掌握图 B 中水体的全部范围，而河岸侵蚀调查则会重点关注图 C 中依然可见的较小区域。"
+    },
+    {
+      "en": "Teaching example.",
+      "zh": "教学示例。"
+    },
+    {
+      "en": "The diagrams are illustrative and contain no field measurements.",
+      "zh": "示意图仅供说明，不含实地测量数据。"
+    }
+  ]
+}

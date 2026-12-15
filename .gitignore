@@ -1,0 +1,18 @@
+# Local builds, model files and runtime components come with the portable release.
+/*.exe
+/*.dll
+/*.zip
+/ui/lexicon.dat
+/ui/pdf/
+/engine/*
+!/engine/translator.py
+!/engine/THIRD-PARTY.txt
+.env
+.env.*
+*.pfx
+*.key
+__pycache__/
+*.pyc
+.vs/
+.vscode/
+Thumbs.db

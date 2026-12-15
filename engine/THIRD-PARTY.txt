@@ -1,0 +1,39 @@
+离线英译中引擎使用的模型与运行库
+
+模型源自 Helsinki-NLP 的 OPUS-MT，由 Argos Open Technologies 移植。
+本应用沿用原模型权重和分词器，使用独立的英文断句逻辑，未包含 Stanza。
+原作者、出处及许可见 translate-en_zh-1_9/README.md 和 cc-by-4.0.txt。
+
+OPUS-MT English to Chinese (Argos Translate package 1.9)
+  Jörg Tiedemann and Santhosh Thottingal. 2020.
+  OPUS-MT — Building open translation services for the World.
+  Proceedings of the 22nd Annual Conference of the European Association
+  for Machine Translation (EAMT), Lisbon, Portugal.
+  https://aclanthology.org/2020.eamt-1.61/
+  https://github.com/Helsinki-NLP/OPUS-MT-train
+  https://argos-net.com/v1/translate-en_zh-1_9.argosmodel
+  https://community.libretranslate.com/t/model-licenses-for-argos-translate/2442
+  OPUS-MT weights licensed under Creative Commons Attribution 4.0 International
+  https://creativecommons.org/licenses/by/4.0/ (see cc-by-4.0.txt).
+  The included weights and tokenizer are unmodified from the Argos port.
+  This distribution omits the bundled Stanza components.
+  Additional Argos packaging credit and terms in Argos-Translate-LICENSE.txt.
+
+Python 3.12.10 embeddable package for Windows x86-64
+  Python Software Foundation. See LICENSE.txt.
+  https://www.python.org/downloads/release/python-31210/
+
+CTranslate2 4.9.3
+  SYSTRAN and the OpenNMT Authors. MIT license. See CTranslate2-LICENSE.txt.
+  https://github.com/OpenNMT/CTranslate2
+  Only CPU inference is used. The optional NVIDIA cuDNN DLL is omitted.
+
+Intel OpenMP Runtime Library (included with the CTranslate2 wheel)
+  Copyright (C) 1997-2025, Intel Corporation. All rights reserved.
+  https://pypi.org/project/intel-openmp/2025.3.0/
+  See Intel-OpenMP-LICENSE.txt and Intel-OpenMP-third-party-programs.txt.
+
+SentencePiece 0.2.1
+  Copyright Google LLC and SentencePiece Authors.
+  Apache License 2.0. See Apache-2.0.txt.
+  https://github.com/google/sentencepiece
