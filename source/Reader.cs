@@ -19,7 +19,8 @@ using Windows.Storage.Streams;
 using Dict = System.Collections.Generic.Dictionary<string,object>;
 
 [assembly:System.Reflection.AssemblyTitle("译页 · 英文文献阅读器")]
-[assembly:System.Reflection.AssemblyVersion("1.3.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.2.0")]
+[assembly:System.Reflection.AssemblyCopyright("© 2026 TTtangtangTT。仅限非商业使用。")]
 sealed partial class Reader : UserControl {
     const string Origin="https://yiye.example";
     static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
@@ -407,6 +408,9 @@ sealed partial class Reader : UserControl {
                 if(closing)return;
             }
             switch(type){
+                case "license":
+                    result=File.ReadAllText(Path.Combine(Root,"LICENSE.txt"),Encoding.UTF8);
+                    break;
                 case "init":
                     ready=true;
                     result=new{config=Status(),file=startPath!=null?FileInfoFor(startPath):null,workspace=host.Snapshot()};break;

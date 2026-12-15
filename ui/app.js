@@ -404,6 +404,31 @@ async function saveEngine(params){
  else notice('已选用 '+cfg.model+'，下次翻译生效');
 }
 $('localNow').onclick=()=>saveEngine({mode:'local'}).catch(fail);
+$('about').onclick=()=>{
+ modal('关于译页',`<div class="aboutInfo">
+  <div class="row"><strong>译页 · 英文文献阅读器</strong><span>v1.3.2</span></div>
+  <p>版权所有 © 2026 TTtangtangTT</p>
+  <div class="usageNote"><strong>仅限非商业使用</strong>
+   <p>可免费用于个人学习、非商业教学和科研。禁止转售、收费代装、提供有偿服务或用于企业经营和商业产品。</p>
+   <p>第三方组件、模型和词库按各自许可使用。</p>
+  </div>
+  <details id="licenseDetails"><summary>查看非商业使用许可全文</summary>
+   <div id="licenseText" tabindex="0" aria-label="许可全文"></div>
+  </details>
+  <div class="contact">许可咨询与使用反馈</div>
+  <div class="row"><span id="contactEmail">xzf4725200685@gmail.com</span>
+   <button type="button" id="copyEmail" class="lineBtn">复制邮箱</button>
+  </div>
+ </div>`);
+ $('copyEmail').onclick=()=>copy($('contactEmail').textContent);
+ const details=$('licenseDetails'),text=$('licenseText');
+ details.ontoggle=async()=>{
+  if(!details.open||text.textContent)return;
+  text.textContent='正在读取许可…';
+  try{text.textContent=await call('license')}
+  catch{text.textContent='无法读取使用许可，请查看程序目录中的 LICENSE.txt。'}
+ };
+};
 $('settings').onclick=configure;
 $('engine').onclick=()=>{
  const choices=[['local','本地离线翻译']];

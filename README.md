@@ -2,6 +2,8 @@
 
 在 PDF 里拖选英文，右侧就会显示中文译文。读到一个想核对的术语，选中中文，译页会在论文里高亮对应的英文。默认使用本地离线模型，也可以接入自己的 DeepSeek 或其他兼容接口。
 
+**仅限非商业使用**　·　[版权与使用许可](LICENSE.txt)
+
 **[下载译页 · Windows x64 便携版（约 111 MB）](https://github.com/TTtangtangTT/Yiye-PDF/releases/latest/download/Yiye-Windows-x64.zip)**　｜　[所有版本](https://github.com/TTtangtangTT/Yiye-PDF/releases)　｜　[完整使用说明](docs/使用说明.txt)
 
 ## 第一次使用
@@ -43,6 +45,16 @@ API Key 由 Windows 当前用户的数据保护机制加密。阅读记录和标
 - 如果启动失败，请先确认已完整解压，同目录的 DLL、`ui` 和 `engine` 均保留，并检查 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。离线引擎无法启动时，请检查 Microsoft Visual C++ 2015–2022 x64 运行库。
 - 当前可执行文件未做数字签名。可在[版本发布页](https://github.com/TTtangtangTT/Yiye-PDF/releases/latest)核对下载包的 SHA-256。
 
+## 版权与使用许可
+
+**版权所有 © 2026 TTtangtangTT。仅限非商业使用。**
+
+个人学习、非商业教学和科研可免费使用译页。欢迎分享官方项目和下载链接。为非商业学习自行付费调用模型 API，不会因此被认定为商业使用。
+
+**禁止商业使用**，包括转售、收费代装、捆绑销售、提供有偿服务、用于企业内部经营或商业研发，以及集成到商业产品或平台。改名、修改代码或重新打包后，以上限制仍然适用。
+
+完整条款见[《译页非商业使用许可协议》](LICENSE.txt)。在 v1.3.2 及以上版本中，点击左上角「译页」可离线查看。第三方软件、模型、词库和图标等适用各自许可。许可不改变用户文献、笔记、译文及研究成果的权利归属。
+
 ## 反馈与建议
 
 遇到 Bug、有使用问题或改进建议，欢迎发邮件到 **[xzf4725200685@gmail.com](mailto:xzf4725200685@gmail.com)**。
@@ -54,7 +66,7 @@ API Key 由 Windows 当前用户的数据保护机制加密。阅读记录和标
 
 仓库包含 Windows 宿主源码（`source`）、阅读和标注界面（`ui`）及离线翻译脚本（`engine`）。完整运行依赖随便携版发布。
 
-要重新编译宿主程序，请将同版本便携包解压到单独的目录，合并仓库中的 `source`、`ui` 和 `engine` 文件，保留包内的 DLL、`ui/pdf`、`ui/lexicon.dat` 和离线引擎依赖。安装 .NET Framework 4.8 开发包与 Windows 10/11 SDK 后，在解压的「译页」目录中使用 PowerShell 运行 `.\source\build.ps1`。
+要重新编译宿主程序，请将同版本便携包解压到单独的目录，复制根目录的 LICENSE.txt 并合并仓库中的 `source`、`ui` 和 `engine` 文件，保留包内的 DLL、`ui/pdf`、`ui/lexicon.dat` 和离线引擎依赖。安装 .NET Framework 4.8 开发包与 Windows 10/11 SDK 后，在解压的「译页」目录中使用 PowerShell 运行 `.\source\build.ps1`。
 
 第三方组件的来源与许可见 [licenses](licenses)、[离线引擎说明](engine/THIRD-PARTY.txt) 和便携包内的许可文件。
 

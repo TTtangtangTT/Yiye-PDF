@@ -13,6 +13,18 @@ label{cursor:pointer}svg{display:block;flex-shrink:0}i{display:inline-flex;align
 .primary,.primary:hover:not(:disabled){background:var(--btn);font-weight:600;color:#fff;height:36px;padding:0 15px;border-radius:8px}.primary:hover:not(:disabled){background:#056358}
 .lineBtn{border:1px solid var(--stroke);padding:0 12px;height:35px}
 header{height:64px;flex-shrink:0;padding:0 21px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--stroke)}
+#about{padding:0 6px;margin-inline:-6px;height:42px;flex:none}
+.aboutInfo{user-select:text}
+.aboutInfo .row{justify-content:space-between;flex-wrap:wrap}
+.aboutInfo .row strong{font-size:16px;color:var(--ink)}
+.aboutInfo .row:first-child span,.aboutInfo .contact{color:var(--muted);font-size:13px}
+.aboutInfo .usageNote{background:var(--tint);padding:14px 16px;border-radius:10px;margin:16px 0 8px}
+.aboutInfo .usageNote strong,.aboutInfo summary{color:var(--brand);font-weight:600}
+.aboutInfo .usageNote p{color:var(--text);margin:6px 0 0}
+.aboutInfo summary{cursor:pointer;padding-block:9px}
+#licenseText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;scrollbar-width:thin;line-height:1.8;font-size:13px;background:var(--wash);border-radius:8px;padding:14px}
+.aboutInfo .contact{border-top:1px solid var(--stroke);padding-top:14px;margin:8px 0 4px}
+.aboutInfo #copyEmail{height:30px;font-size:13px;color:var(--brand)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:1px;color:var(--ink)}
 header .vr{margin:0 7px;height:22px}.file{min-width:0;max-width:54%;gap:9px;justify-content:flex-start;height:38px;font-weight:500;color:var(--ink);font-size:15px}#filename{overflow:hidden;text-overflow:ellipsis}
 .file .ico{color:var(--muted)}.file i:last-child .ico,#scale i .ico,#engine i .ico,.listTools i .ico{width:14px;height:14px}
