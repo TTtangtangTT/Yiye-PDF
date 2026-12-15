@@ -57,7 +57,7 @@ API Key 由 Windows 当前用户的数据保护机制加密。阅读记录和标
 
 ## 反馈与建议
 
-遇到 Bug、有使用问题或改进建议，欢迎发邮件到 **[xzf4725200685@gmail.com](mailto:xzf4725200685@gmail.com)**。
+遇到 Bug、有使用问题或改进建议，欢迎发邮件到 **[yiyeservice@163.com](mailto:yiyeservice@163.com)**。
 
 反馈问题时，请尽量说明译页版本、Windows 版本、操作步骤和实际现象。附图前请遮住 API Key、个人信息和未公开的论文内容。
 

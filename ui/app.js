@@ -416,7 +416,7 @@ $('about').onclick=()=>{
    <div id="licenseText" tabindex="0" aria-label="许可全文"></div>
   </details>
   <div class="contact">许可咨询与使用反馈</div>
-  <div class="row"><span id="contactEmail">xzf4725200685@gmail.com</span>
+  <div class="row"><span id="contactEmail">yiyeservice@163.com</span>
    <button type="button" id="copyEmail" class="lineBtn">复制邮箱</button>
   </div>
  </div>`);
