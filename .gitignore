@@ -3,6 +3,7 @@
 /*.dll
 /*.zip
 /ui/lexicon.dat
+/ui/dictionary.dat
 /ui/pdf/
 /engine/*
 !/engine/translator.py

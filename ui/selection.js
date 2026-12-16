@@ -45,7 +45,15 @@ function rowsFor(layer,base){
  const rows=[];
  for(const run of runs){
   let row=rows.at(-1);
-  if(!row||Math.abs(row.mid-run.mid)>Math.max(row.h,run.h)*.43){
+  // Two long spans occupying the same horizontal space cannot be a
+  // superscript and its base. PDF font bounds can be several times taller
+  // than the actual baseline pitch, especially in dense tables.
+  const dy=row?Math.abs(row.mid-run.mid):0;
+  const crowded=row&&dy>Math.min(row.h,run.h)*.13&&row.runs.some(r=>{
+   const overlap=Math.min(run.right,r.right)-Math.max(run.left,r.left);
+   return overlap>Math.min(run.right-run.left,r.right-r.left,run.h)*.32;
+  });
+  if(!row||crowded||dy>Math.max(row.h,run.h)*.43){
    row={mid:run.mid,h:run.h,top:run.top,bottom:run.bottom,runs:[]};
    rows.push(row);
   }
@@ -57,7 +65,16 @@ function rowsFor(layer,base){
  if(rows.length)cache.set(layer,layout);
  return layout;
 }
-function caretAt(run,x,base){
+// Reuse the drag hit-test measurements. Normalized run positions let saved
+// highlights follow local line spacing without changing the saved selection.
+export function inkLines(layer,base){
+ if(!base.width||!base.height)return [];
+ const layout=rowsFor(layer,base);
+ return layout.lines??=layout.rows.flatMap(row=>row.runs.map(run=>[
+  run.left/base.width,run.top/base.height,(run.right-run.left)/base.width,run.h/base.height
+ ]));
+}
+function caretAt(run,x,base,leading=false){
  const n=run.n;
  if(x<=run.left)return [n,0];
  if(x>=run.right)return [n,n.length];
@@ -68,25 +85,61 @@ function caretAt(run,x,base){
   const i=(lo+hi)>>>1;
   range.setStart(n,i);range.setEnd(n,i+1);
   const r=range.getBoundingClientRect();
-  if(x+base.left<(r.left+r.right)*.5)hi=i;
+  // Keep a narrow initial such as "I" when the press lands on its stem.
+  const divider=leading&&i===0?r.left+r.width*.82:(r.left+r.right)*.5;
+  if(x+base.left<divider)hi=i;
   else lo=i+1;
  }
  if(lo>0&&lo<n.length&&n.data.charCodeAt(lo)>=0xdc00&&n.data.charCodeAt(lo)<=0xdfff)lo++;
  return [n,lo];
 }
+function lineStart(row,x){
+ // A line may consist of many PDF runs. A word boundary inside the
+ // line is not a paragraph indent. A wide gutter starts a new column.
+ let first=row.runs[0];
+ for(let i=1;i<row.runs.length;i++){
+  const next=row.runs[i];
+  if(next.left>x+row.h*.5)break;
+  if(next.left-row.runs[i-1].right>row.h*.75)first=next;
+ }
+ return first;
+}
+function anchorRow(rows,x,y){
+ // Opposite columns do not always share baselines. Exclude text far
+ // from the press if there is a line under the pointer in this column.
+ const nearby=rows.filter(r=>Math.abs(y-r.mid)<=r.h&&
+  r.runs.some(a=>x>=a.left-r.h*.5&&x<=a.right+r.h*.5));
+ const row=rowAt(nearby.length?nearby:rows,y,0);
+ const next=nearby[nearby.indexOf(row)+1];
+ if(!next||y<=row.mid)return row;
+ const pitch=next.mid-row.mid,h=Math.min(row.h,next.h);
+ // At the seam between two tight lines a click just before an indented
+ // first character should not include the tail of the preceding line.
+ if(pitch>h*1.16||y<next.mid-pitch*.66)return row;
+ const first=lineStart(next,x),indent=first.left-lineStart(row,x).left;
+ if(indent>=h*.20&&indent<=h*2.5&&x>=first.left-h*.5&&x<=first.left+h*.23)return next;
+ return row;
+}
 function rowAt(rows,y,direction){
  if(!direction){
   return rows.reduce((a,b)=>Math.abs(b.mid-y)<Math.abs(a.mid-y)?b:a);
  }
- // A downward drag must reach the upper part of the next line before it
- // can include that line. The gap between paragraphs belongs to neither.
+ // In dense text the top of one glyph box can be ABOVE the centre of
+ // the preceding line. Use the centres of both neighbours to constrain
+ // where a drag switches rows. Keep the original guard for paragraph gaps.
  if(direction>0){
-  for(let i=rows.length-1;i>=0;i--){
-   const r=rows[i];if(y>=r.top+Math.min(5,r.h*.20))return r;
+  for(let i=rows.length-1;i>0;i--){
+   const r=rows[i],gap=r.mid-rows[i-1].mid;
+   const edge=Math.max(r.top+Math.min(5,r.h*.20),r.mid-gap*.42);
+   if(y>=edge)return r;
   }
   return rows[0];
  }
- for(const r of rows)if(y<=r.bottom-Math.min(5,r.h*.20))return r;
+ for(let i=0;i<rows.length-1;i++){
+  const r=rows[i],gap=rows[i+1].mid-r.mid;
+  const edge=Math.min(r.bottom-Math.min(5,r.h*.20),r.mid+gap*.42);
+  if(y<=edge)return r;
+ }
  return rows.at(-1);
 }
 function pointOnPage(page,clientX,clientY,start){
@@ -104,7 +157,14 @@ function pointOnPage(page,clientX,clientY,start){
   rows=side==='left'?cols.leftRows:cols.rightRows;
  }
  const direction=!start?0:(+page.dataset.page-start.page||Math.sign(y-start.row.mid));
- const row=rowAt(rows,y,direction);
+ let row=start?rowAt(rows,y,direction):anchorRow(rows,x,y);
+ // Starting near the edge of an overlapping row should still allow a
+ // nearly horizontal drag. Reaching the next centre always crosses over.
+ if(start?.page===+page.dataset.page&&start.side===side&&row!==start.row){
+  const pitch=Math.abs(row.mid-start.row.mid);
+  const drift=Math.min(Math.max(3,pitch*.17),pitch*.4);
+  if(pitch<=Math.min(row.h,start.row.h)*1.16&&Math.abs(y-start.y)<drift)row=start.row;
+ }
  let run=row.runs[0],distance=Infinity;
  for(const r of row.runs){
   const d=Math.max(r.left-x,0,x-r.right);
@@ -122,8 +182,8 @@ function pointOnPage(page,clientX,clientY,start){
   let i=row.runs.indexOf(run);
   while(i>0&&row.runs[i].left-row.runs[i-1].right<row.h*1.45)i--;
   caret=[row.runs[i].n,0];
- }else caret=caretAt(run,x,base);
- return {page:+page.dataset.page,row,caret,side};
+ }else caret=caretAt(run,x,base,!start&&run===lineStart(row,x));
+ return {page:+page.dataset.page,row,caret,side,y};
 }
 function targetPage(pages,y,direction){
  const visible=pages.querySelectorAll('.page.rendered');

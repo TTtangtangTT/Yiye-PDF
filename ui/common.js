@@ -53,8 +53,8 @@ const db=new Promise((ok,no)=>{
 export async function store(key,value){
  const data=await db;
  return new Promise((ok,no)=>{
-  const tx=data.transaction('papers',value?'readwrite':'readonly'),s=tx.objectStore('papers');
-  const req=value?s.put(value,key):s.get(key);
+  const tx=data.transaction('papers',value===undefined?'readonly':'readwrite'),s=tx.objectStore('papers');
+  const req=value===undefined?s.get(key):value===null?s.delete(key):s.put(value,key);
   tx.oncomplete=()=>ok(req.result);tx.onabort=()=>no(tx.error);
  });
 }

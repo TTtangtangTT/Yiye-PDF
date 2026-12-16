@@ -48,9 +48,9 @@ export function linkedRange(pages,original,match){
 export function installLink(viewer,getOriginal,terms,actions){
  const en=$('source'),zh=$('translated'),scroll=$('transScroll');
  const hint=node('div','parallelQuote'),snippet=node('div');hint.hidden=true;
- snippet.lang='en';hint.append(snippet);
+ snippet.dir='auto';hint.append(snippet);
  $('translate').append(hint);
- const choose=button('locate-fixed','未找到可靠的词语对应，可手动指定',manual,'选择对应英文');
+ const choose=button('locate-fixed','未找到可靠的词语对应，可手动指定',manual,'选择对应原文');
  choose.id='chooseLink';choose.hidden=true;$('languages').append(choose);
  choose.onpointerdown=e=>e.preventDefault();
  let owner,alignment,last=null,frame=0,dragging=false;
@@ -106,10 +106,12 @@ export function installLink(viewer,getOriginal,terms,actions){
   const item=last;if(!item)return;
   const {value,match,start,end}=item;
   const s=value.text.slice(match.start,match.end);
-  modal('选择对应英文','<p id="pairZh"></p><div id="pairEn" lang="en"></div><div class="actions"><button id="dismiss">取消</button><button id="ok" class="primary" disabled>定位原文</button></div>');
-  $('pairZh').textContent='「'+value.translation.slice(start,end)+'」没有明确匹配。点击一个单词，或拖选一段英文。';
+  modal('选择对应原文','<p id="pairZh"></p><div id="pairEn" dir="auto"></div><div class="actions"><button id="dismiss">取消</button><button id="ok" class="primary" disabled>定位原文</button></div>');
+  $('pairZh').textContent='「'+value.translation.slice(start,end)+'」没有明确匹配。请点击或拖选对应的原文。';
   const holder=$('pairEn');let offset=0,chosen;
-  for(const word of s.matchAll(/[\p{L}\p{N}]+(?:[-’\u2010\u2011'.][\p{L}\p{N}]+)*/gu)){
+  // A contiguous CJK sentence is not a single selectable word.
+  const words=s.matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])[\p{L}\p{N}\p{M}])+(?:[-’\u2010\u2011'.][\p{Script=Latin}\p{N}]+)*/gu);
+  for(const word of words){
    const part=node('span','',word[0]);part.dataset.index=word.index;
    holder.append(s.slice(offset,word.index),part);offset=word.index+word[0].length;
   }

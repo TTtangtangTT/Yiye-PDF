@@ -52,6 +52,9 @@
 
 .textLayer  > :not(.markedContent),.textLayer .markedContent span:not(.markedContent){
     z-index:1;
+    /* Chromium paints native selection up to the font's full ascent
+       and descent. Keep it inside the line box on closely spaced rows. */
+    overflow:clip;
 
     --font-height:0;
     font-size:calc(var(--text-scale-factor) * var(--font-height));
@@ -71,4 +74,27 @@
             user-select:none;
     cursor:default;
   }
+
+.page .pageStatus{
+  position:absolute;
+  z-index:4;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  transform:translate(-50%,-50%);
+  padding:8px 12px;
+  border:1px solid var(--stroke);
+  border-radius:8px;
+  background:var(--bg);
+  color:var(--text);
+  box-shadow:var(--shadow);
+  white-space:nowrap;
+  font-size:13px;
+  user-select:none;
+}
+.page .pageStatus button{
+  height:28px;
+  background:var(--tonal);
+  color:var(--brand);
+}
 

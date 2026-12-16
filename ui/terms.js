@@ -503,6 +503,11 @@ function selected(text, custom) {
 export function matches(text, custom = {}) {
   return selected(text, custom).map(visible);
 }
+export function reverseLookup(text, custom = {}) {
+  const key = text.trim();
+  const hit = overrides(custom).find(t => t.zh===key) || standard.find(t => t.zh===key);
+  return hit ? visible(hit) : null;
+}
 
 export function lookup(text, custom = {}) {
   const key = normalize(text).replace(/^[\s"'“‘(\[（]+|[\s"'”’)\]）.,;:!?。！？、]+$/g, '');

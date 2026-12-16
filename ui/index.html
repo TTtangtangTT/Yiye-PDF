@@ -7,9 +7,12 @@
 <title>译页</title>
 <link rel="stylesheet" href="textlayer.css">
 <link rel="stylesheet" href="style.css">
-<script type="module" src="app.js"></script>
+<link rel="stylesheet" href="reading.css">
+<link rel="stylesheet" href="dictionary.css">
+<script type="module" src="boot.js"></script>
 </head>
 <body>
+<div id="opening" role="status"><span>正在加载阅读器…</span><button id="reloadApp" class="lineBtn" hidden>重新加载</button></div>
 <header>
  <button type="button" class="brand" id="about" title="关于译页与使用许可" aria-haspopup="dialog"><svg viewBox="0 0 512 512" width="34" height="34" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#08796c"/><path fill="#fff" d="M88 126L226 177V396L88 345Z"/><path fill="#a7ead3" d="M258 177L424 112V331L258 396Z"/><path fill="#fff" d="M258 177L360 77V291L258 396Z"/></svg>译页</button>
  <span class="vr"></span>
@@ -68,14 +71,40 @@
  <aside id="right">
   <nav id="tabs"><button data-tab="translate" class="on"><i data-icon="languages"></i>翻译</button><button data-tab="annotations"><i data-icon="notebook-pen"></i>标注</button><button data-tab="history"><i data-icon="history"></i>历史</button></nav>
   <section id="translate">
-   <div id="languages"><strong>英语</strong><i data-icon="arrow-right"></i><strong>简体中文</strong><div class="flex"></div><label for="auto">自动翻译</label><input id="auto" type="checkbox" role="switch" checked aria-label="选中后自动翻译"></div>
+   <div class="modes">
+    <div class="segments" role="group" aria-label="翻译方式">
+     <button data-view="excerpt" aria-pressed="true">选段</button>
+     <button data-view="paper" aria-pressed="false" title="整篇文档翻译">全文</button>
+     <button data-view="dictionary" aria-pressed="false">词典</button>
+    </div><div class="flex"></div>
+    <button id="typeText" title="手动输入待译文字"><i data-icon="pencil"></i>输入</button>
+   </div>
+   <div id="languages">
+    <select id="sourceLang" aria-label="原文语言"></select>
+    <button id="swapLang" title="交换语言" aria-label="交换语言"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg></button>
+    <select id="targetLang" aria-label="译文语言"></select>
+    <div id="selectionToggles">
+     <label title="选中文字后自动翻译"><input id="auto" type="checkbox" role="switch" checked aria-label="自动翻译"><span>自动</span></label>
+     <label title="开启连翻，保留选段和译文"><input id="continuous" type="checkbox" role="switch" aria-label="连翻模式"><span>连翻</span></label>
+    </div>
+   </div>
+   <button id="needsCloud" hidden>此语种需在线模型 · 打开设置</button>
+   <div id="pinBar" hidden>
+    <button id="pinPrev" title="上一段"><i data-icon="chevron-up"></i><span>上一段</span></button>
+    <span id="pinCount" aria-live="polite"></span>
+    <button id="pinNext" title="下一段"><span>下一段</span><i data-icon="chevron-down"></i></button>
+    <div class="flex"></div>
+    <button id="copyStack" title="按选取顺序复制全部已完成的译文">复制全部</button>
+    <button id="clearStack" title="清空本次连翻，保留翻译历史">清空</button>
+   </div>
    <div id="transScroll">
-    <div id="noSelection" class="empty"><i data-icon="text-select"></i><strong>选中英文即可翻译</strong><p>按住鼠标左键拖选单词或段落，松开后在这里查看译文。</p><button id="paste" class="lineBtn">手动输入英文</button></div>
+    <div id="pinned"></div>
+    <div id="noSelection" class="empty"><i data-icon="text-select"></i><strong>选中文字即可翻译</strong><p>拖选文献中的单词或段落，松开后在这里查看译文。</p><button id="paste" class="lineBtn">手动输入文字</button></div>
     <div id="selection" hidden>
-     <div class="caption"><h3>原文</h3><button id="locate" title="定位原文"><i data-icon="locate-fixed"></i><span id="sourcePage"></span></button><div class="flex"></div><button id="editSrc" title="编辑原文"><i data-icon="pencil"></i></button><button id="copySrc" title="复制原文"><i data-icon="copy"></i></button></div>
+     <div class="caption"><h3 id="sourceTitle">原文</h3><span id="activeBadge" hidden>当前</span><button id="locate" title="定位本段原文"><i data-icon="locate-fixed"></i><span id="sourcePage"></span></button><div class="flex"></div><button id="editSrc" title="编辑原文"><i data-icon="pencil"></i></button><button id="copySrc" title="复制原文"><i data-icon="copy"></i></button><button id="removeCurrent" title="从连翻中移除当前段" hidden><i data-icon="x"></i></button></div>
      <div id="source" lang="en"></div>
      <div id="zhBox">
-      <div class="caption"><h3 title="拖选译文，在 PDF 和英文原文中同步定位"><i data-icon="sparkles"></i>学术译文</h3><div class="flex"></div><button id="retry" title="重新翻译"><i data-icon="refresh-cw"></i></button><button id="copyZh" title="复制译文"><i data-icon="copy"></i></button></div>
+      <div class="caption"><h3 title="拖选译文，在 PDF 和原文中同步定位"><i data-icon="sparkles"></i>学术译文</h3><div class="flex"></div><button id="retry" title="重新翻译"><i data-icon="refresh-cw"></i></button><button id="copyZh" title="复制译文"><i data-icon="copy"></i></button></div>
       <div id="translated" aria-live="polite"></div>
       <div id="attribution"></div>
       <button id="retranslateHere" hidden class="lineBtn"><i data-icon="refresh-cw"></i><span>用本地重译</span></button>
@@ -83,7 +112,10 @@
      </div>
      <div id="terms"><div class="caption"><h3><i data-icon="book-open"></i>学术术语</h3><div class="flex"></div><button id="dict" title="管理个人术语库"><i data-icon="book-plus"></i></button></div><div id="termList"></div></div>
     </div>
+    <div id="afterPins"></div>
    </div>
+   <div id="paperPane" hidden></div>
+   <div id="dictionaryPane" hidden></div>
    <div id="enginebar"><button id="engine"><span class="dot"></span><span id="engineName">本地离线翻译</span><i data-icon="chevron-down"></i></button><button id="localNow" hidden title="切回本地离线翻译，保留已保存的 API 密钥">切回离线</button><div class="flex"></div><button id="fontMinus" title="缩小译文字号">A−</button><button id="fontPlus" title="放大译文字号">A+</button></div>
   </section>
   <section id="annotations" hidden>
@@ -96,7 +128,7 @@
   </section>
  </aside>
 </div>
-<div id="bubble" class="pop" hidden><button id="translateSelected"><i data-icon="languages"></i>翻译</button><button id="highlightLinked" hidden title="用当前颜色高亮对应英文  (H)"><i data-icon="highlighter"></i>高亮</button><span class="vr"></span><div class="palette" id="bColors"></div><span class="vr"></span><button id="write" title="添加或编辑笔记"><i data-icon="message-square-pen"></i></button><button id="copySel" title="复制选区"><i data-icon="copy"></i></button><button id="delSel" title="移除这条标注"><i data-icon="trash-2"></i></button></div>
+<div id="bubble" class="pop" hidden><button id="translateSelected"><i data-icon="languages"></i>翻译</button><button id="highlightLinked" hidden title="用当前颜色高亮对应原文  (H)"><i data-icon="highlighter"></i>高亮</button><span class="vr"></span><div class="palette" id="bColors"></div><span class="vr"></span><button id="write" title="添加或编辑笔记"><i data-icon="message-square-pen"></i></button><button id="copySel" title="复制选区"><i data-icon="copy"></i></button><button id="delSel" title="移除这条标注"><i data-icon="trash-2"></i></button></div>
 <div id="menu" class="pop" hidden></div>
 <div id="toast" role="status" hidden></div>
 <div id="drop" hidden><i data-icon="file-plus-2"></i>松开以打开 PDF</div>

@@ -1,4 +1,4 @@
-"""Offline English to Simplified Chinese. One UTF-8 JSON request per line."""
+"""Offline English/Chinese translation. One UTF-8 JSON request per line."""
 import sys
 sys.dont_write_bytecode = True
 
@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PACK = HERE / "translate-en_zh-1_9"
+PACKS = {pair: HERE / f"translate-{pair}-1_9" for pair in ("en_zh", "zh_en")}
 LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi",
                             "ﬄ": "ffl", "\u00ad": "", "\u200b": ""})
 AUTHOR = r"[A-ZÀ-ÖØ-Þ][\w’'-]+(?: (?:et al\.|and [A-ZÀ-ÖØ-Þ][\w’'-]+|& [A-ZÀ-ÖØ-Þ][\w’'-]+))?"
@@ -121,8 +121,13 @@ def sentences(text):
     start = 0
     for match in END.finditer(text):
         end = match.end()
-        if match.group() == "." and ABBR.search(text[max(start, end - 20):end]):
-            continue
+        if match.group() == ".":
+            if ABBR.search(text[max(start, end - 20):end]):
+                continue
+            # A caption number starts its sentence. In isolation a short
+            # string like "Table 1." can elicit unrelated subtitle text.
+            if re.fullmatch(r"(?i)\s*(?:table|fig(?:ure)?\.?|eq(?:uation)?\.?|algorithm|appendix)\s*(?:[A-Z]?\d+(?:\.\d+)*|[IVX]+)\.", text[start:end]):
+                continue
         piece = text[start:end].strip()
         if piece:
             yield piece
@@ -177,24 +182,32 @@ def protect(text):
 
 
 class Translator:
-    def __init__(self):
+    def __init__(self, pair="en_zh"):
         import ctranslate2
         import sentencepiece
+        pack = PACKS[pair]
+        self.to_english = pair == "zh_en"
         self.sp = sentencepiece.SentencePieceProcessor(
-            model_proto=(PACK / "sentencepiece.model").read_bytes())
+            model_proto=(pack / "sentencepiece.model").read_bytes())
         self.model = ctranslate2.Translator(
-            str(PACK / "model"), device="cpu", compute_type="auto",
+            str(pack / "model"), device="cpu", compute_type="auto",
             inter_threads=1, intra_threads=max(1, min(4, (os.cpu_count() or 4) // 2)))
 
     @lru_cache(maxsize=192)
     def sentence(self, text):
         safe, refs = protect(text)
-        if not re.search("[A-Za-z]", safe) or is_formula(safe):
+        if not re.search(CJK if self.to_english else "[A-Za-z]", safe):
+            return text
+        if not self.to_english and is_formula(safe):
             return text
         translated = self.infer(safe)
         if refs and any(translated.count(token) != 1 for token in refs):
             translated = self.infer(text)
             refs = {}
+        if self.to_english:
+            for token, original in refs.items():
+                translated = translated.replace(token, original)
+            return translated
         if text.endswith(".") and not translated.endswith(("。", "！", "？", "…", "”", "」")):
             translated = translated.rstrip(".") + "。"
         lower = text.lower()
@@ -219,9 +232,18 @@ class Translator:
             if not words:
                 raise ValueError("Empty output")
             original = "".join(tokens).replace("▁", " ").strip()
-            candidate = clean_zh("".join(words).replace("▁", " "))
+            raw = "".join(words).replace("▁", " ").strip()
+            if self.to_english:
+                raw = re.sub(r"\s+([,.;:!?%)\]])", r"\1", raw)
+                raw = re.sub(r"([(\[])\s+", r"\1", raw)
+                if (not raw or len(raw) > max(52, len(original) * 10) or
+                        LOOP.search(raw) or (JUNK.search(raw) and not JUNK.search(original))):
+                    raise UnreliableTranslation
+                parts.append(raw)
+                continue
+            candidate = clean_zh(raw)
             parts.append(checked_output(original, candidate))
-        return "".join(parts)
+        return (" " if self.to_english else "").join(parts)
 
     def translate(self, text):
         result = []
@@ -229,7 +251,11 @@ class Translator:
             paragraph = " ".join(paragraph.translate(LIGATURES).split())
             if not paragraph:
                 continue
-            result.append("".join(self.sentence(part) for part in sentences(paragraph)))
+            if self.to_english:
+                clauses = re.split(r'(?<=[。！？])\s*', paragraph)
+                result.append(" ".join(self.sentence(part) for part in clauses if part))
+            else:
+                result.append("".join(self.sentence(part) for part in sentences(paragraph)))
         return "\n\n".join(result)
 
 
@@ -241,18 +267,23 @@ def numbers(text):
 def main():
     sys.stdin.reconfigure(encoding="utf-8-sig")
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    engine = None
+    engines = {}
     for line in sys.stdin:
         response = {"id": ""}
+        engine = None
         try:
             request = json.loads(line)
             response["id"] = str(request.get("id", ""))
             text = request.get("text", "")
+            pair = request.get("source", "en") + "_" + request.get("target", "zh")
             if not isinstance(text, str) or not text.strip():
-                response["error"] = "未收到可翻译的英文。"
+                response["error"] = "未收到可翻译的文字。"
+            elif pair not in PACKS:
+                response["error"] = "离线模型仅支持英语和简体中文互译。"
             else:
-                if engine is None:
-                    engine = Translator()
+                if pair not in engines:
+                    engines[pair] = Translator(pair)
+                engine = engines[pair]
                 translated = engine.translate(text)
                 if not translated.strip():
                     response["error"] = "未得到译文，请缩小选区后重试。"

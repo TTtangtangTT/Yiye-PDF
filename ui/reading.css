@@ -1,0 +1,109 @@
+#opening{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;padding:15px 20px;background:var(--bg);box-shadow:var(--shadow);border-radius:12px;z-index:40;max-width:90%;overflow-wrap:anywhere;color:var(--ink);border:1px solid var(--stroke)}
+#opening:before{content:"";flex:none;width:14px;height:14px;border:2px solid var(--tonal);border-right-color:var(--brand);border-radius:50%;animation:openSpin .9s linear infinite}
+#opening:has(button:not([hidden])):before{display:none}
+@keyframes openSpin{to{transform:rotate(1turn)}}
+#translate{container:translator / inline-size}
+.modes,.segments,#selectionToggles,#pinBar{display:flex;align-items:center}
+.modes{gap:8px;flex:none;padding:13px 18px 5px}
+.segments{background:var(--wash);border:1px solid var(--stroke);padding:3px;gap:2px;border-radius:10px}
+.segments button{height:27px;color:var(--muted);font-size:13px;padding-inline:14px;font-weight:500}
+.segments button[aria-pressed="true"]{background:var(--bg);color:var(--brand);font-weight:650;box-shadow:0 1px 4px #153e3a22}
+#typeText{gap:6px;color:var(--brand);font-size:13px}
+#typeText .ico,#swapLang .ico{width:16px;height:16px}
+#translate #languages{position:relative;margin:0 18px;gap:3px;height:47px;min-width:0}
+#languages select{width:auto;field-sizing:content;min-width:0;max-width:calc(50% - 15px);height:31px;font-size:13px;color:var(--ink);font-weight:600;padding:3px 1px;cursor:pointer;border:1px solid transparent;background-color:var(--bg)}
+#languages select:is(:hover,:focus){border-color:var(--stroke)}
+#swapLang{height:27px;min-width:24px;padding:3px;color:var(--brand)}
+#selectionToggles{gap:5px;margin-left:auto}
+#selectionToggles label{position:relative;cursor:pointer}
+#selectionToggles label span{display:flex;align-items:center;justify-content:center;min-height:26px;padding:0 8px;color:var(--muted);border:1px solid var(--stroke);border-radius:7px;white-space:nowrap;font-size:12px}
+#selectionToggles label input[type=checkbox]{appearance:none;position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+#selectionToggles input:checked+span{color:var(--brand);background:var(--tint);border-color:var(--tonal);font-weight:600}
+#selectionToggles input:checked+span:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--brand);margin-right:5px}
+#selectionToggles input:focus-visible+span{outline:2px solid var(--brand)}
+#selectionToggles label:hover span{border-color:var(--brand)}
+#languages #chooseLink{background:var(--tonal);z-index:5;right:0}
+#needsCloud{flex:none;min-height:30px;height:auto;white-space:normal;background:var(--tint);color:var(--brand);font-size:12px;margin:5px 14px}
+#pinBar{flex:none;padding:5px 14px;gap:2px;color:var(--brand);background:var(--tint);font-size:12px}
+#pinBar button{font-size:12px;padding-inline:6px;height:26px;min-width:24px;gap:3px}
+#pinBar .ico{width:14px;height:14px}
+#pinBar button:hover:not(:disabled){background:var(--tonal);color:var(--brand)}
+#pinCount{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;color:var(--ink);padding:0 3px}
+#activeBadge{border-radius:5px;color:var(--brand);background:var(--tonal);font-size:11px;line-height:19px;font-weight:600;padding:0 6px}
+#selection:has(#activeBadge:not([hidden])) #sourceTitle{color:var(--brand);font-size:13px;white-space:nowrap}
+#selection:has(#activeBadge:not([hidden])) #locate{margin-left:0}
+#afterPins:not(:empty){border-top:1px solid var(--stroke);margin-top:17px;padding-top:14px}
+.pinCard{padding-bottom:14px;margin:0 0 15px;border-bottom:1px solid var(--stroke)}
+#pinned,#afterPins{display:flow-root}
+.pinCard .caption{font-size:12px;color:var(--muted)}
+.pinCard .openPin{flex:1;min-width:0;gap:8px;padding-left:0}
+.openPin .pinAction{color:var(--brand);font-weight:600}
+.pinCard .openPin:hover{background:var(--tint)}
+.pinCard strong{font-size:13px;color:var(--brand)}
+.pinCard summary,.pinSource{color:var(--muted);line-height:1.65;cursor:pointer;font-size:13px;overflow-wrap:anywhere}
+.pinCard summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;padding-block:5px}
+.pinCard summary:before{content:"› ";display:inline-block;margin-right:6px}
+.pinCard details[open] summary{font-size:0}
+.pinCard details[open] summary:before{content:"收起原文";font-size:12px}
+.pinSource,.pinTranslation,#wholeText,#wholeOriginal{user-select:text;overflow-wrap:anywhere;white-space:pre-wrap}
+.pinTranslation{background:var(--tint);color:var(--ink);padding:10px 14px;border-radius:10px;font-size:var(--sz);line-height:1.8;margin-top:6px}
+/* Composite a single colour per pixel inside the page's multiply/screen
+   layer. A permanent highlight keeps its colour over a temporary pin. */
+.inkLayer{--paper-base:white}
+.dark .inkLayer{--paper-base:black}
+.inkLayer .mark{opacity:1;background:color-mix(in srgb,var(--c) 61%,var(--paper-base))}
+.inkLayer .readingPin{opacity:1;background:color-mix(in srgb,#28b29e 13%,var(--paper-base));pointer-events:none}
+.inkLayer .readingPin.activePin{background:color-mix(in srgb,#28b29e 37%,var(--paper-base))}
+.inkLayer .readingPin.activePin::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:min(1px,7%);background:var(--brand);opacity:.65}
+#pages.pinnedSelection .textLayer ::selection{background:transparent}
+@container translator (max-width:345px){
+ #pinPrev i,#pinNext i{display:none}
+ #pinBar button{padding-inline:4px}
+}
+@container translator (max-width:282px){
+ #pinPrev i,#pinNext i{display:inline-flex}
+ #pinPrev span,#pinNext span{display:none}
+}
+#paperPane{min-height:0;overflow:auto;flex:1;scrollbar-width:thin;padding:15px 19px 22px}
+.wholeTop{gap:6px;flex-wrap:wrap}
+#wholeClear{color:var(--muted);height:28px;width:26px;padding:4px}
+#wholeClear:hover{color:var(--danger)}
+#wholeTotal,.ocrOption,#wholeStatus,#wholeBy{font-size:12px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
+#wholeStatus:not(:empty){margin-bottom:8px;color:var(--text)}
+#wholeRange{margin:12px 0;gap:9px;font-size:13px}
+#wholeRange input{flex:1;width:55px;min-width:30px;max-width:84px;height:32px}
+#wholeReset,#allPages,#wholeReview button{color:var(--brand);font-size:13px;height:28px;padding:3px 6px}
+.ocrOption{display:flex;gap:6px;align-items:center;cursor:pointer}
+.ocrOption input{margin:0}
+#wholeProgress{width:100%;height:6px;accent-color:var(--brand);display:block;margin:8px 0}
+#wholeProgress::-webkit-progress-bar{background:var(--tonal);border-radius:6px}
+#wholeProgress::-webkit-progress-value{background:var(--brand);border-radius:6px}
+.wholeButtons{gap:8px;flex-wrap:wrap}
+.wholeButtons button{font-size:13px;height:34px;padding-inline:12px}
+#wholeReview{margin-top:18px;border-top:1px solid var(--stroke);padding-top:12px}
+#wholeReview .row{gap:2px}
+#wholeReview #wholePrev,#wholeReview #wholeNext{font-size:20px;min-width:24px}
+#wholeSelect{font-size:13px;max-width:46%;padding:5px;border-color:var(--stroke)}
+#wholeBy{margin:10px 0}
+#wholeReview summary{font-size:13px;font-weight:600;color:var(--brand);cursor:pointer}
+#wholeText{margin-top:12px;font-size:var(--sz);color:var(--ink);line-height:1.85;padding:13px 15px;border-radius:12px;background:var(--tint)}
+#wholeOriginal{padding-top:10px;font:calc(var(--sz) + 1px)/1.6 Georgia,serif}
+#wholeText.error,.pinTranslation.error{color:var(--danger);font-size:14px}
+@container translator (max-width:355px){
+ .modes{padding:10px 12px 4px}
+ .segments button{padding-inline:11px}
+ #translate #languages{margin-inline:12px;gap:2px}
+ #selectionToggles{gap:3px}
+ #selectionToggles label span{padding:0 6px}
+ #languages select{font-size:12px}
+ #transScroll,#paperPane{padding:12px 15px 20px}
+ #pinBar{padding-inline:13px}
+}
+@container translator (max-width:305px){
+ #selectionToggles input:checked+span:before{display:none}
+ #selectionToggles label span{padding-inline:5px}
+ #swapLang{min-width:20px;padding:1px}
+ #translate #languages{margin-inline:9px}
+ #typeText{padding-inline:3px}
+}
+@media(max-height:660px){.modes{padding-block:6px 2px}#translate #languages{height:39px}.segments button{height:24px}}

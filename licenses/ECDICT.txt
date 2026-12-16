@@ -1,7 +1,7 @@
 ECDICT by Linwei
 https://github.com/skywind3000/ECDICT
 Data source: ecdict.csv (SHA-256 d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc)
-This reader uses a filtered, reversed index of short glosses for local word alignment.
+This reader uses a filtered reverse index for local word alignment and a compressed English lookup index of headwords, transcriptions, Chinese definitions and inflected forms.
 
 MIT License
 

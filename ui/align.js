@@ -1,4 +1,4 @@
-import {wordFinder} from './words.js';
+import {wordFinder,clauseWords} from './words.js';
 
 // Offsets always refer to the two original strings (UTF-16, end exclusive).
 // Only fold characters with a one-code-unit replacement, never the whole text
@@ -229,51 +229,224 @@ function groupSentences(en,zh,A,B,pairs) {
 }
 
 const edge=/[\s。．，、！？：；,.!?;:”“’‘"'()（）【】\[\]《》「」『』…—–]/u;
+
+const inside=box=>r=>r.start>=box.start&&r.end<=box.end;
+const blank=s=>[...s].every(c=>edge.test(c));
+const covers=(s,r,start,end)=>blank(s.slice(r.start,start))&&blank(s.slice(end,r.end));
+const paired={'(':')','（':'）','[':']','【':'】','{':'}','《':'》','「':'」','『':'』','“':'”','‘':'’','"':'"'};
+
+// Keep offsets in the original strings, including brackets, citations and URL
+// parameters. Trim only outer punctuation so the result can be marked in PDF.
+function clauses(s,box,sentences,urls) {
+  const out=[];
+  for(let k=containing(sentences,box.start);k<sentences.length&&sentences[k].start<box.end;k++){
+    let {start,end}=sentences[k];
+    const stack=[];
+    const emit=limit=>{
+      while(start<limit&&/\s/.test(s[start]))start++;
+      while(start<limit&&/[\s。．.!?！？]/.test(s[limit-1]))limit--;
+      if(start<limit)out.push({start,end:limit});
+    };
+    let u=containing(urls,start);
+    for(let i=start;i<end;i++){
+      if(urls[u]?.start===i){i=urls[u++].end-1;continue}
+      const c=s[i];
+      if(stack.at(-1)===c){stack.pop();continue}
+      if(paired[c]){stack.push(paired[c]);continue}
+      if(stack.length||(c!==','&&c!=='，'))continue;
+      if(c===','&&/\d/.test(s[i-1])&&/\d/.test(s[i+1]))continue;
+      if(/\b(?:e\.g|i\.e)\.$/i.test(s.slice(Math.max(start,i-5),i)))continue;
+      emit(i);start=i+1;
+    }
+    emit(end);
+  }
+  return out;
+}
+
+// Chinese often inserts a comma where English only has a conjunction,
+// relative pronoun, or a trailing time/place phrase. A bilingual cue can
+// move the latter to the beginning of the Chinese sentence.
+const cues=[
+  [/^when\b/i,/^当|时$/],
+  [/^after\b/i,/后$/],
+  [/^(?:until|before)\b/i,/^直到|前$/],
+  [/^(?:because|since)\b/i,/^(?:由于|因为)/],
+  [/^if\b/i,/^(?:如果|若)/],
+  [/^at\b/i,/^在.+(?:时刻|时|下|处)$/],
+  [/^in\b/i,/^在.+(?:里|中|内|上)$/],
+  [/^to\b/i,/^(?:以便|以此|用于|为了)/],
+  [/^by\b/i,/^(?:通过|借助)/],
+  [/^(?:must|should)\b/i,/^(?:就)?(?:必须|应当|应)/],
+  [/^(?:can|may|might|could|would|cannot)\b/i,/^(?:就会|会|能够|可能|可以|尚无法|不能|无法)/],
+  [/^and\b/i,/^(?:并且|并|且|还|以及|同时|也)/],
+  [/^(?:while|but|whereas)\b/i,/^(?:而|但|却|然而)/],
+  [/^how\b/i,/^(?:如何|怎样)/]
+];
+function withConnectives(en,zh,A,B,hints) {
+  if(A.length>=B.length)return A;
+  // A translated transition can stand alone even though it occurs inside
+  // the English predicate ("We then ...", "The map therefore needs ...").
+  if(A.length===1&&B.length<=3){
+    const {start,end}=A[0];
+    for(const {a:[a],b:[b]} of hints){
+      if(!B.some(r=>r.start===b.start&&r.end===b.end)||
+         !/^(?:then|however|therefore|thus|hence|finally|subsequently|meanwhile)$/i.test(part(en,a)))continue;
+      const left=en.slice(start,a.start).trimEnd(),right=en.slice(a.end,end).trimStart();
+      const pieces=[];
+      if(left&&!/^(?:we|it|they|this)$/i.test(left))pieces.push({start,end:start+left.length});
+      pieces.push({start:a.start,end:a.end});
+      if(right)pieces.push({start:end-right.length,end});
+      if(pieces.length===B.length)return pieces;
+    }
+  }
+  const labels=B.map(r=>part(zh,r));
+  const cuts=[],stack=[];
+  for(const r of A){
+    stack.length=0;
+    for(let i=r.start;i<r.end;i++){
+      const c=en[i];
+      if(stack.at(-1)===c){stack.pop();continue}
+      if(paired[c]){stack.push(paired[c]);continue}
+      if(stack.length||!/\s/.test(c)||i-r.start<3||/\s/.test(en[i+1]))continue;
+      const start=i+1,tail=en.slice(start,Math.min(start+38,r.end));
+      const cue=cues.find(([re])=>re.test(tail))?.[1];
+      const j=cue?labels.findIndex(s=>cue.test(s)):-1;
+      const target=j>=0&&labels.findLastIndex(s=>cue.test(s))===j?B[j]:null;
+      const strong=/^(?:whereas|while|although|because|but|which|where|when|until|so that|and then|that [a-z]+s|by [a-z]+ing|how)\b/i.test(tail);
+      const weak=/^(?:and|or)\b/i.test(tail)&&/^\S+\s+\S+\s+\S+/.test(tail)||
+        /^(?:can|could|may|would)\b/i.test(tail)&&/\bhow\b/i.test(en.slice(Math.max(r.start,i-80),i));
+      if(target||strong||weak)cuts.push({start,target,rank:target?3:strong?2:1});
+    }
+  }
+  const needed=B.length-A.length;
+  // Do not guess between equally plausible boundaries, e.g. a noun list.
+  const selected=cuts.sort((a,b)=>b.rank-a.rank);
+  if(selected.length<needed||selected[needed]?.rank===selected[needed-1].rank)return A;
+  const extra=selected.slice(0,needed).sort((a,b)=>a.start-b.start);
+  const out=[];
+  for(const r of A){
+    let start=r.start;
+    for(const cut of extra){
+      if(cut.start<=start||cut.start>=r.end)continue;
+      let end=cut.start;
+      while(end>start&&/\s/.test(en[end-1]))end--;
+      if(cut.target)hints.push({a:[{start:cut.start,end:cut.start+1}],b:[cut.target],weight:4});
+      out.push({start,end});start=cut.start;
+    }
+    out.push({start,end:r.end});
+  }
+  return out;
+}
+
+function pairClauses(en,zh,A,B,hints) {
+  // With differing punctuation, permit one-to-many joins. Never infer offsets
+  // within a word by taking a fraction of the source length.
+  if(A.length!==B.length)return groupSentences(en,zh,A,B,hints);
+  const scores=A.map(()=>new Float64Array(B.length));
+  for(const {a:[a],b:[b],weight} of hints){
+    const i=containing(A,a.start),j=containing(B,b.start);
+    if(!inside(A[i])(a)||!inside(B[j])(b))continue;
+    scores[i][j]+=weight+(a.start===A[i].start&&a.end===A[i].end&&b.start===B[j].start&&b.end===B[j].end?8:0);
+  }
+  // Lock only mutually strongest matches. A moved "however" should not
+  // displace the place name before it or shift all remaining clauses by one.
+  function best(row){
+    const max=Math.max(...row);
+    return max>=3&&row.indexOf(max)===row.lastIndexOf(max)?row.indexOf(max):-1;
+  }
+  const order=B.map(()=>-1),remaining=[];
+  scores.forEach((row,i)=>{
+    const j=best(row);
+    if(j>=0&&best(scores.map(r=>r[j]))===i)order[j]=i;
+    else remaining.push(i);
+  });
+  let next=0;
+  return B.map((b,j)=>({a:A[order[j]<0?remaining[next++]:order[j]],b}));
+}
+
+function clausePlan(en,zh,group,A,B,enLinks,zhLinks,pairs,findWord) {
+  const b=clauses(zh,group.b,B,zhLinks);
+  if(b.length<2||b.length>64)return [];
+  const hints=[];
+  for(const p of pairs){
+    const x=p.a.filter(inside(group.a)),y=p.b.filter(inside(group.b));
+    if(x.length===1&&y.length===1)hints.push({a:x,b:y,weight:p.priority===3?8:p.weight});
+  }
+  if(group.b.end-group.b.start<=3000&&group.a.end-group.a.start<=6000)
+    hints.push(...clauseWords(zh,group.a,group.b,findWord));
+  const a=withConnectives(en,zh,clauses(en,group.a,A,enLinks),b,hints);
+  if(a.length<2||a.length>64)return [];
+  return pairClauses(en,zh,a,b,hints);
+}
+
+function selectionPart(plan,start,end) {
+  const targets=plan.map(p=>p.b);
+  const first=containing(targets,start),last=containing(targets,end-1);
+  if(first===last)return plan[first];
+  const chosen=plan.slice(first,last+1);
+  const a={start:Math.min(...chosen.map(p=>p.a.start)),end:Math.max(...chosen.map(p=>p.a.end))};
+  // A single PDF range must not swallow an unrelated, reordered clause.
+  if(plan.some((p,i)=>(i<first||i>last)&&inside(a)(p.a)))return null;
+  return {a,b:{start:chosen[0].b.start,end:chosen.at(-1).b.end},multiple:true};
+}
+
 export function createAlignment(en,zh,terms=[],dictionary=null) {
   if (!en?.trim()||!zh?.trim()) return ()=>null;
   const enLinks=links(en),zhLinks=links(zh);
   const A=split(en,false,enLinks),B=split(zh,true,zhLinks);
+  if(!A.length||!B.length)return ()=>null;
   const pairs=anchors(en,zh,enLinks,zhLinks,terms);
   const groups=groupSentences(en,zh,A,B,pairs);
   const targetRanges=groups.map(g=>g.b);
   const findWord=wordFinder(en,zh,terms,dictionary);
-  return (start,end)=>{
-    if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>zh.length) return null;
-    while(start<end&&edge.test(zh[start])) start++;
-    while(start<end&&edge.test(zh[end-1])&&!zhLinks.some(r=>r.end===end)) end--;
-    if(start>=end) return null;
-    const first=containing(targetRanges,start),last=containing(targetRanges,end-1);
-    const group=groups[first];
-    if(first!==last) return {start:group.a.start,end:groups[last].a.end,kind:'group'};
+
+  function exact(start,end,scope){
     for(const pair of pairs) {
-      if(!pair.b.some(r=>r.start===start&&r.end===end)) continue;
-      if(pair.a.length===1&&pair.b.length===1) return {...pair.a[0],kind:'term'};
-      // Resolve repetitions only when the enclosing sentence(s) disambiguate.
-      const inside=span=>r=>r.start>=span.start&&r.end<=span.end;
-      const a=pair.a.filter(inside(group.a)),b=pair.b.filter(inside(group.b));
-      if(a.length===1&&b.length===1) return {...a[0],kind:'term'};
-      if(a.length&&a.length===b.length) {
+      if(!pair.b.some(r=>r.start===start&&r.end===end))continue;
+      const a=pair.a.filter(inside(scope.a)),b=pair.b.filter(inside(scope.b));
+      if(a.length&&a.length===b.length){
         const i=b.findIndex(r=>r.start===start&&r.end===end);
         if(i>=0)return {...a[i],kind:'term'};
       }
     }
-    // A name can occur inside an English hyphenated modifier, for example
-    // "Koopman" within "Koopman-inspired", but stand alone in the translation.
     const label=zh.slice(start,end);
     if(/^[a-z0-9]+$/i.test(label)){
-      const src=en.slice(group.a.start,group.a.end);
-      const hits=[...src.matchAll(new RegExp('\\b'+label+'\\b','gi'))];
+      const hits=[...part(en,scope.a).matchAll(new RegExp('\\b'+label+'\\b','gi'))];
       if(hits.length===1){
-        const at=group.a.start+hits[0].index;
+        const at=scope.a.start+hits[0].index;
         return {start:at,end:at+label.length,kind:'term'};
       }
     }
-    // Only complete sentences are safe to expand to the entire source span.
-    // Partial phrases without lexical evidence require a finer alignment.
-    const blank=s=>[...s].every(c=>edge.test(c));
-    if(blank(zh.slice(group.b.start,start))&&blank(zh.slice(end,group.b.end))&&
-       (end-start>=9||/[.。！？!?]/.test(zh.slice(end,group.b.end))))
-      return {...group.a,kind:group.kind};
-    return findWord(start,end,group.a,group.b)||{...group.a,kind:'unresolved'};
+    return null;
+  }
+
+  return (start,end)=>{
+    if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>zh.length)return null;
+    while(start<end&&edge.test(zh[start]))start++;
+    while(start<end&&edge.test(zh[end-1])&&!zhLinks.some(r=>r.end===end))end--;
+    if(start>=end)return null;
+    const first=containing(targetRanges,start),last=containing(targetRanges,end-1);
+    const group=groups[first];
+    if(first!==last)return {start:group.a.start,end:groups[last].a.end,kind:'group'};
+    const complete=covers(zh,group.b,start,end)&&
+      (end-start>=9||/[.。！？!?，,]/.test(zh.slice(start,group.b.end)));
+    if(complete)return exact(start,end,group)||{...group.a,kind:group.kind};
+    group.plan??=clausePlan(en,zh,group,A,B,enLinks,zhLinks,pairs,findWord);
+    const local=group.plan.length>1?selectionPart(group.plan,start,end):null;
+    const clause=local&&{...local.a,kind:'clause'};
+    if(local?.multiple)return clause;
+    const token=(local&&exact(start,end,local))||exact(start,end,group);
+    if(token)return token;
+    const wholePart=local&&covers(zh,local.b,start,end);
+    if(wholePart&&end-start>4)return clause;
+    const hit=local&&findWord(start,end,local.a,local.b);
+    if(hit)return hit;
+    if(wholePart)return clause;
+    const word=findWord(start,end,group.a,group.b);
+    if(word)return word;
+    // Allow a small miss at the edge of a long drag, but give the optional
+    // offline dictionary a chance to resolve short selections first.
+    if(local&&end-start>=(dictionary?8:13)&&end-start>=(local.b.end-local.b.start)*.8)return clause;
+    return {...group.a,kind:'unresolved'};
   };
 }

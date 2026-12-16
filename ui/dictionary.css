@@ -1,0 +1,45 @@
+#dictionaryPane{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;overflow:hidden;container-type:inline-size}
+#dictionaryPane .dictForm{display:flex;align-items:center;gap:8px;padding:14px 18px 13px;border-bottom:1px solid var(--stroke);margin:0}
+#dictionaryPane .dictField{position:relative;flex:1;min-width:0}
+#dictionaryInput{height:38px;width:100%;font-size:14px}
+#dictionaryPane #dictionaryInput{padding:0 31px 0 11px;border-radius:8px}
+#dictionaryPane #dictionaryInput:focus{border-color:var(--brand)}
+#dictionaryPane #dictionarySubmit{height:38px;flex:none;min-width:60px}
+#dictionaryClear{position:absolute;right:4px;top:4px;width:30px;min-width:0;height:30px;color:var(--muted)}
+#dictionaryPane .ico{width:16px;height:16px}
+#dictionaryPane .dictScroll{overflow:auto;scrollbar-width:thin;min-height:0;flex:1;padding:18px 20px 26px}
+#dictionaryResults{overflow-wrap:anywhere;color:var(--text);user-select:text}
+#dictionaryPane .dictLine{display:flex;align-items:center;gap:6px;min-width:0}
+#dictionaryPane .dictLine>.ico{color:var(--brand)}
+#dictionaryPane .dictHint{margin:7px 0 13px;color:var(--muted);line-height:1.7;font-size:13px}
+#dictionaryPane .dictChips{display:flex;gap:6px;flex-wrap:wrap}
+#dictionaryPane .dictChips button{height:auto;min-height:30px;min-width:0;max-width:100%;padding:5px 9px;font-size:13px;line-height:1.45;color:var(--brand);background:var(--tint);border-radius:7px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+#dictionaryPane .dictChips button:hover{background:var(--tonal)}
+#dictionaryPane .dictTitle{gap:2px;align-items:flex-start}
+#dictionaryPane .dictTitle strong{font:600 23px/1.38 Georgia,"Microsoft YaHei UI",serif;color:var(--ink);flex:1;min-width:0}
+#dictionaryPane .dictTitle button{color:var(--muted)}
+#dictionaryPane .dictTitle button:hover,#dictionaryPane .dictTitle .saved{color:var(--brand)}
+#dictionaryPane .saved svg{fill:currentColor}
+#dictionaryPane .dictPhonetic{color:var(--muted);margin-top:2px;font-size:15px}
+#dictionaryPane .dictLead{margin:13px 0;padding:11px 13px;background:var(--tint);color:var(--brand);border-radius:10px}
+#dictionaryPane .dictLead span{display:block;font-size:12px;font-weight:600}
+#dictionaryPane .dictLead strong{display:block;margin-top:4px;font-size:17px;font-weight:600;color:var(--ink)}
+#dictionaryPane .dictSenses{font-size:var(--sz);line-height:1.72;margin-top:13px}
+#dictionaryPane .dictSenses p{margin:6px 0;color:var(--ink)}
+#dictionaryPane .dictSenses p>span:first-child:not(:only-child){font:italic 15px/1.4 Georgia,serif;color:var(--brand);margin-right:7px}
+#dictionaryPane .dictSub{padding-top:12px;margin:14px 0 8px;border-top:1px solid var(--stroke);font-size:13px;font-weight:600;color:var(--text)}
+#dictionaryPane .dictDetails{color:var(--brand);margin:10px 0 0 -6px;font-size:13px}
+#dictionaryPane .dictCredit{color:var(--muted);font-size:12px;margin:17px 0 0}
+#dictionaryPane #dictionaryRecent{margin-top:22px;padding-top:12px;border-top:1px solid var(--stroke)}
+#dictionaryPane #dictionaryRecent .dictChips{margin-top:8px}
+#dictionaryPane #dictionaryRecent .dictChips button{background:var(--wash);border:1px solid var(--stroke);color:var(--text)}
+#dictionaryPane #dictionaryRecent .dictChips button:hover{background:var(--tint);border-color:var(--tonal);color:var(--brand)}
+#dictionaryClearRecent{font-size:13px;color:var(--muted)}
+#dictionaryTranslate{color:var(--brand)}
+@container (max-width:315px){
+ #dictionaryPane .dictForm{padding:11px 12px;gap:6px}
+ #dictionaryPane .dictScroll{padding:14px 13px 20px}
+ #dictionaryPane #dictionarySubmit{padding-inline:10px;min-width:54px}
+ #dictionaryPane #dictionaryInput{font-size:13px;padding-left:8px}
+ #dictionaryPane .dictTitle strong{font-size:21px}
+}

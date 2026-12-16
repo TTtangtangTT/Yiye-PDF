@@ -418,8 +418,29 @@ function join(a,b,tokens,src) {
   if (a.lo>b.lo) [a,b]=[b,a];
   if (a.hi>b.lo || b.lo-a.hi>3) return null;
   for(let i=a.hi;i<b.lo;i++) if(!linkWord.test(tokens[i].word)) return null;
-  if(/[.!?;:]/.test(src.slice(tokens[a.hi-1].end,tokens[b.lo].start))) return null;
+  if(/[.!?;:,，]/.test(src.slice(tokens[a.hi-1].end,tokens[b.lo].start))) return null;
   return {lo:a.lo,hi:b.hi};
+}
+
+// Local evidence for reordered clauses. Use only explicit, unambiguous
+// entries, never a phrase synthesized from several possible translations.
+export function clauseWords(zh,source,target,findWord) {
+  const hints=[];
+  for(let i=target.start;i<target.end;i++){
+    if(!/[\u3400-\u9fff]/.test(zh[i]))continue;
+    for(let j=Math.min(target.end,i+12);j>i+1;j--){
+      const label=zh.slice(i,j);
+      if(!builtIn.has(label))continue;
+      const hit=findWord(i,j,source,target,true);
+      if(!hit)continue;
+      const next=zh.indexOf(label,i+1);
+      if(zh.indexOf(label,target.start)===i && (next<0||next>=target.end))
+        hints.push({a:[hit],b:[{start:i,end:j}],weight:2});
+      i=j-1;
+      break;
+    }
+  }
+  return hints;
 }
 
 export function wordFinder(en,zh,terms,dictionary) {
@@ -430,12 +451,13 @@ export function wordFinder(en,zh,terms,dictionary) {
     else glossary.get(z).push(e);
   }
   const saved=new Map();
-  return function locate(start,end,source,target) {
+  return function locate(start,end,source,target,uniqueOnly=false) {
     const text=zh.slice(start,end);
     if(!text||text.length>100||!/[\p{Script=Han}]/u.test(text)) return null;
     const src=en.slice(source.start,source.end);
-    if(!saved.has(source.start)) saved.set(source.start,{ts:tokens(src),cache:new Map()});
-    const {ts,cache}=saved.get(source.start);
+    const key=source.start+':'+source.end;
+    if(!saved.has(key)) saved.set(key,{ts:tokens(src),cache:new Map()});
+    const {ts,cache}=saved.get(key);
     if (!ts.length) return null;
     function lookup(label) {
       if(cache.has(label)) return cache.get(label);
@@ -453,7 +475,7 @@ export function wordFinder(en,zh,terms,dictionary) {
             if(!words[0].has(ts[i].word))continue;
             if(!words.every((variants,k)=>variants.has(ts[i+k].word)))continue;
             const hi=i+words.length;
-            if(/[!?;:]/.test(src.slice(ts[i].start,ts[hi-1].end)))continue;
+            if(/[!?;:,，]/.test(src.slice(ts[i].start,ts[hi-1].end)))continue;
             hits.push({lo:i,hi});
           }
         }
@@ -474,6 +496,7 @@ export function wordFinder(en,zh,terms,dictionary) {
       return null;
     }
     const direct=lookup(text);
+    if(uniqueOnly)return direct.length===1?range(direct[0]):null;
     if(direct.length)return choose(direct);
     // All content characters must be accounted for. Only grammatical particles
     // may disappear, never an unknown word at either edge of a selection.
