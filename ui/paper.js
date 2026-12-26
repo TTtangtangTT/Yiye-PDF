@@ -92,7 +92,7 @@ function asLine(parts,y){
   if(last&&(part.space||last.after||gap>=Math.min(last.h,part.h)*.105))text+=joinWords(text,part.s);
   text+=part.s;last=part;
  }
- return {x,end,y,h,text};
+ return {x,end,y,h,text,parts};
 }
 function rowsFor(parts){
  // Group by baseline, not by overlap of font boxes; overlap occurs on tight lines.
@@ -234,3 +234,7 @@ export async function extractPage(pdf,pageNumber,ocrLines){
  }
  return layout(pdfParts(items));
 }
+
+// Geometry and the reader's plain-text extractor must agree on columns,
+// dehyphenation and displaced glyphs. Keep these helpers independent of DOM.
+export {rowsFor,flows,asLine,extent,paragraphBreak,appendLine,equation};

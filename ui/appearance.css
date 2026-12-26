@@ -1,0 +1,151 @@
+/* UI and reading preferences are deliberately kept off the PDF text layer. */
+body{color:var(--text)}
+:where(header,#toolbar,#sidebar,#searchBox,#scan,#right,#modal,#menu,#bubble,#drop,#toast){
+ font-family:var(--look-ui,"Segoe UI"),"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif
+}
+#translated,#wholeText,.pinTranslation,.pinSource,.historyText,.memo,#dictionaryPane .dictSenses,#lookPreview{
+ font-family:var(--look-font,"Segoe UI"),"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+ font-weight:var(--look-weight,400);font-synthesis:weight
+}
+#source,#wholeOriginal,.excerpt,.parallelQuote,#pairEn{
+ font-family:var(--look-font,Georgia),Georgia,"Times New Roman","Microsoft YaHei UI",serif;
+ font-weight:var(--look-weight,400);font-synthesis:weight
+}
+#translated,#lookPreview{line-height:var(--look-line,1.93)}
+#source,.excerpt{line-height:var(--look-line,1.55)}
+#wholeOriginal{line-height:var(--look-line,1.6)}
+.pinSource{font-size:max(13px,calc(var(--sz) - 3px));line-height:var(--look-line,1.65)}
+.parallelQuote{line-height:var(--look-line,1.45)}
+.pinTranslation,#pairEn{line-height:var(--look-line,1.8)}
+#wholeText{line-height:var(--look-line,1.85)}
+#dictionaryPane .dictSenses{line-height:var(--look-line,1.72)}
+.historyText,.memo{font-size:max(13px,calc(var(--sz) - 2px));line-height:var(--look-line,1.75)}
+#pairEn{font-size:calc(var(--sz) + 2px)}
+#lookPreview,.excerpt{font-size:var(--sz)}
+@media(max-width:1180px){#appearance .wide{display:none}}
+.customAccent .primary:hover:not(:disabled){background:color-mix(in srgb,var(--btn) 87%,black)}
+.customAccent :is(#about,.aboutName) svg rect{fill:var(--btn)}
+.customAccent :is(#about,.aboutName) svg path:nth-of-type(2){fill:color-mix(in srgb,var(--btn) 38%,white)}
+.customAccent #source::highlight(linked-source){background:color-mix(in srgb,var(--brand) 28%,var(--bg));color:var(--ink)}
+.customAccent #translated::selection{background:color-mix(in srgb,var(--brand) 31%,var(--bg));color:var(--ink)}
+.customAccent .textLayer ::selection{background:color-mix(in srgb,var(--brand) 26%,transparent)}
+.customAccent .textLayer br::selection{background:transparent}
+.customAccent .inkLayer .linked{background:color-mix(in srgb,var(--brand) 45%,var(--paper-base));box-shadow:inset 0 -2px var(--brand)}
+.customAccent .inkLayer .readingPin{background:color-mix(in srgb,var(--brand) 13%,var(--paper-base))}
+.customAccent .inkLayer .readingPin.activePin{background:color-mix(in srgb,var(--brand) 34%,var(--paper-base))}
+
+/* About shares the reader's existing licence and SVG emblem. */
+#modal:has(.aboutInfo){width:min(610px,95vw);max-height:94dvh;padding:20px 23px 16px}
+#modal:has(.aboutInfo) .dialogHead{display:none}
+.aboutInfo{user-select:text;display:flex;flex-direction:column;gap:12px;max-height:calc(94dvh - 38px)}
+.aboutInfo small,.aboutName span{display:block;color:var(--muted);font-size:13px;line-height:1.6}
+.aboutName{display:flex;align-items:center;gap:12px}
+.aboutName>svg{width:49px;height:49px}
+.aboutName strong{font-size:23px;color:var(--ink);line-height:1.35}
+.aboutName span{display:inline;margin-left:9px;vertical-align:3px}
+#aboutChanges{margin-left:auto;background:var(--tint);padding-inline:12px}
+.aboutInfo .usageNote{background:var(--tint);border-radius:10px;padding:12px 14px}
+.usageNote strong{font-size:15px;color:var(--brand)}
+.usageNote p{margin:4px 0 0;color:var(--text);line-height:1.62}
+.aboutContact,.aboutLinks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.aboutContact{justify-content:space-between}
+#contactEmail{overflow-wrap:anywhere;font:600 16px/1.45 "Segoe UI",sans-serif;color:var(--ink)}
+.aboutInfo button:not(.primary){font-size:13px;color:var(--brand);user-select:none}
+#licenseDetails{flex:1 1 330px;min-height:62px;display:flex}
+#licenseText,#releaseText{flex:1;padding:12px 14px;overflow-wrap:anywhere;overflow:auto;scrollbar-width:thin;line-height:1.72;font-size:13px;background:var(--wash);border:1px solid var(--stroke);border-radius:10px}
+#licenseText{white-space:pre-wrap}
+#releaseText h3{font-size:16px;color:var(--ink);margin:0}
+#releaseText h4{font-size:14px;color:var(--brand);margin:12px 0 3px}
+#releaseText p{margin:0}
+#licenseText:focus-visible,#releaseText:focus-visible,#lookPreview:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.aboutFooter small{margin-bottom:8px;font-size:12px}
+#aboutMessage:not(:empty){font-size:13px;color:var(--danger);margin-bottom:6px;overflow-wrap:anywhere}
+.aboutLinks{margin-left:-5px}
+.aboutLinks button{gap:5px;padding-inline:6px}
+.aboutLinks .ico{width:13px;height:13px}
+#aboutClose{margin-left:auto;padding-inline:20px}
+@media(max-height:545px),(max-width:470px){
+ #modal:has(.aboutInfo){padding:14px 17px}
+ .aboutInfo{max-height:calc(94dvh - 30px);gap:8px}
+ .aboutInfo .usageNote{padding:8px 12px}
+ .aboutName>svg{width:44px;height:44px}
+ .aboutLinks{gap:3px}
+ #aboutClose{padding-inline:14px}
+}
+
+/* Keep actions in view when a compact window needs to scroll. */
+#modal[open]:has(#lookForm){width:min(572px,95vw);max-height:94dvh;padding:0;overflow:hidden;display:flex;flex-direction:column}
+#modal:has(#lookForm) .dialogHead{padding:15px 19px 8px 24px;margin:0}
+#modalContent:has(#lookForm),#lookForm{display:flex;flex-direction:column;min-height:0}
+.lookScroll{padding:4px 24px 18px;min-height:0;overflow:auto;scrollbar-width:thin}
+#lookForm h3,#lookForm label{font-weight:600;color:var(--ink);margin:0;font-size:14px}
+.lookHeading,.lookColors,.lookActions,#lookSwatches{display:flex;align-items:center;gap:8px}
+.lookHeading{justify-content:space-between;margin:15px 0 7px}
+#lookModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:8px}
+#lookModes button{display:block;min-width:0;border:1px solid var(--stroke);height:auto;padding:7px;border-radius:9px;font-size:13px}
+#lookModes button[aria-checked=true],#lookBold[aria-pressed=true]{border-color:var(--brand);color:var(--brand);background:var(--tint);font-weight:600}
+#lookModes button span:last-child{display:flex;align-items:center;justify-content:center;gap:4px}
+#lookModes .ico,#lookSwatches .ico{width:14px;height:14px;stroke-width:2.3}
+#lookModes button[aria-checked=false] .ico,#lookSwatches button[aria-checked=false] .ico{display:none}
+.modeSketch{display:grid;grid-template-columns:37fr 63fr;gap:4px;padding:7px 7px 0;background:#e3e9f3;border-radius:5px;overflow:hidden;height:44px;margin-bottom:5px}
+.modeSketch i{display:block;background:white;border-radius:4px 4px 0 0;padding:6px 6px 0;--rule:#d6dde9}
+.modeSketch i:before,.modeSketch i:after{content:"";display:block;border-radius:3px}
+.modeSketch i:before{height:4px;width:74%;margin-bottom:6px;background:#78869d}
+.modeSketch i:after{height:3px;background:var(--rule);box-shadow:0 7px var(--rule),0 14px var(--rule)}
+[data-mode="dark"] .modeSketch{background:#151b29}
+[data-mode="dark"] .modeSketch i,[data-mode="system"] .modeSketch i:last-child{background:#293447;--rule:#62718b}
+:is([data-mode="dark"],[data-mode="system"]) .modeSketch i:last-child:before{background:#c3d1eb}
+.modeSketch i:first-child:before{height:7px;width:100%;background:var(--btn)}
+.lookColors{justify-content:space-between;flex-wrap:wrap}
+#lookColorName{font-size:13px;color:var(--brand)}
+#lookSwatches{gap:3px;margin-left:-3px;flex-wrap:wrap}
+#lookSwatches button{width:35px;height:35px;min-width:0;position:relative;padding:0;color:white;border-radius:50%;border:1.5px solid transparent}
+#lookSwatches button:before{content:"";background:var(--chip);position:absolute;inset:3px;border-radius:50%}
+#lookSwatches .ico{position:relative}
+#lookSwatches button[aria-checked=true]{border-color:var(--brand)}
+#lookSwatches button:hover:before{inset:2px}
+#lookSwatches button:focus-visible{outline-offset:1px}
+.lookCustom{position:relative}
+#lookForm #lookHex{height:37px;width:118px;padding:4px 4px 4px 32px;font:14px Consolas,monospace;text-transform:uppercase}
+#lookForm #lookHex[aria-invalid=true]{border-color:var(--danger)}
+#lookForm #lookChip{position:absolute;top:5px;left:4px;width:27px;height:27px;padding:6px;border:0;cursor:pointer;background:none}
+#lookChip::-webkit-color-swatch-wrapper{padding:0}
+#lookChip::-webkit-color-swatch{border-radius:50%;border:1px solid #878e9a60}
+.lookFonts,.lookSliders{display:grid;gap:12px}
+.lookFonts{grid-template-columns:1fr 1fr auto;align-items:end;margin-top:15px;border-top:1px solid var(--stroke);padding-top:16px}
+.lookFonts label,.lookSliders>div{min-width:0}
+.lookFonts select,#lookBold{height:36px;margin-top:7px}
+.lookFonts select{font-size:13px;font-weight:400;text-overflow:ellipsis}
+#lookBold b{font-family:"Segoe UI",sans-serif}
+.lookSliders{grid-template-columns:1fr 1fr;column-gap:22px}
+.lookSliders .lookHeading{margin-bottom:0}
+.lookSliders output{font-family:"Segoe UI",sans-serif;font-size:14px;font-weight:600;color:var(--brand)}
+#lookForm input[type=range]{display:block;height:27px;margin:1px 0 0;accent-color:var(--brand);padding:0;border:none;cursor:pointer}
+#lookForm input[type=range]:focus{box-shadow:none}
+#lookForm input[type=range]:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.lookSample{border:1px solid var(--stroke);border-radius:11px;background:var(--wash);padding:10px 14px 12px;margin-top:12px}
+#lookForm .lookSample h3{font-size:12px;color:var(--brand);margin-bottom:5px}
+#lookPreview{color:var(--ink);height:clamp(68px,10dvh,102px);overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
+.lookHint{margin:9px 0 0;font-size:12px}
+#lookError:not(:empty){padding:0 24px 10px;color:var(--danger);font-size:13px}
+.lookActions{justify-content:flex-end;border-top:1px solid var(--stroke);padding:13px 24px 15px 17px;gap:10px}
+#lookReset{margin-right:auto;color:var(--muted);font-size:13px}
+.lookActions #lookSave,.lookActions #lookCancel{height:37px;padding-inline:18px}
+@media(max-height:620px),(max-width:530px){
+ #modal:has(#lookForm) .dialogHead{padding:10px 12px 6px 18px}
+ .lookScroll{padding:3px 18px 12px}
+ .modeSketch{height:36px}
+ .lookHeading{margin-top:11px}
+ .lookFonts{margin-top:11px;padding-top:12px}
+ .lookActions{padding:10px 16px 11px 10px;gap:6px}
+ .lookActions #lookSave,.lookActions #lookCancel{padding-inline:13px}
+}
+@media(max-width:490px){
+ #lookModes{gap:5px}
+ #lookModes button{padding:5px}
+ #lookSwatches{gap:1px}
+ #lookSwatches button{width:31px;height:31px}
+ .lookFonts{grid-template-columns:1fr auto;gap:8px}
+ .lookFonts label:first-child{grid-column:1/-1}
+ .lookSliders{gap:13px}
+}

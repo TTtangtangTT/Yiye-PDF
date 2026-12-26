@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 524" fill="none">
+  <defs><linearGradient id="ink"><stop stop-color="#3bac94" stop-opacity="0"/><stop offset=".35" stop-color="#48ac9a" stop-opacity=".52"/><stop offset="1" stop-color="#3eb899" stop-opacity=".22"/></linearGradient></defs>
+  <g stroke="url(#ink)" stroke-width="1.15">
+    <path d="M0 266Q258 55 555 148T1210 32"/>
+    <path d="M0 276Q258 65 555 158T1210 42"/>
+    <path d="M0 286Q258 75 555 168T1210 52"/>
+    <path d="M0 296Q258 85 555 178T1210 62"/>
+    <path d="M0 306Q258 95 555 188T1210 72"/>
+    <path d="M0 316Q258 105 555 198T1210 82"/>
+    <path d="M0 326Q258 115 555 208T1210 92"/>
+    <path d="M0 336Q258 125 555 218T1210 102"/>
+    <path d="M0 346Q258 135 555 228T1210 112"/>
+    <path d="M0 356Q258 145 555 238T1210 122"/>
+    <path d="M0 366Q258 155 555 248T1210 132"/>
+    <path d="M0 376Q258 165 555 258T1210 142"/>
+    <path d="M0 386Q258 175 555 268T1210 152"/>
+    <path d="M0 396Q258 185 555 278T1210 162"/>
+    <path d="M0 406Q258 195 555 288T1210 172"/>
+    <path d="M0 416Q258 205 555 298T1210 182"/>
+    <path d="M0 426Q258 215 555 308T1210 192"/>
+    <path d="M0 436Q258 225 555 318T1210 202"/>
+    <path d="M0 446Q258 235 555 328T1210 212"/>
+    <path d="M0 456Q258 245 555 338T1210 222"/>
+    <path d="M0 466Q258 255 555 348T1210 232"/>
+    <path d="M0 476Q258 265 555 358T1210 242"/>
+  </g>
+</svg>

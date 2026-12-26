@@ -4,6 +4,7 @@ import {installLink} from './link.js';
 import {installWorkspace} from './workspace.js';
 import {matches} from './terms.js';
 import {installDictionary} from './dictionary.js';
+import {installAppearance} from './appearance.js';
 import {installWhole} from './whole.js';
 import {languages,blocksOf,translateBlocks,localPair,pairName} from './translate.js';
 import {$,node,button,icon,notice,fail,copy,call,menu,modal,close,ask,download,store,pref,save} from './common.js';
@@ -12,13 +13,13 @@ const color=i=>palette[i][1];
 const sample=await fetch('sample.json').then(r=>r.json());
 const sampleText=sample.passages.slice(4,6).map(p=>p.en).join(' ');
 let cfg={},docKey,doc,loading=false,current,activeMark,lastRange,busy=false;
-let activeColor=pref('color',0),pen=false,filter=-1,custom=pref('dict',{}),font=pref('font',16),dark=pref('night',false);
+let activeColor=pref('color',0),pen=false,filter=-1,custom=pref('dict',{});
 const undo=[],redo=[];
 let linkedSelection=null,editingMark=null;
 const viewer=new Viewer({data:()=>doc,pins:pinValues,activePin:()=>continuous()?current:null,select:onSelect,editMark,hide:()=>{$('bubble').hidden=true;editingMark=null},color,notice,changed:position});
 const clearLink=installLink(viewer,()=>current,text=>matches(text,custom),linkedActions);
 const workspace=installWorkspace(openFile,config=>{
- if(cfg.revision!==undefined&&cfg.revision!==config.revision){whole.pause('模型设置已更新。');cancelAll()}
+ if(cfg.revision!==undefined&&cfg.revision!==config.revision){whole.pauseTranslation('模型设置已更新。');cancelAll()}
  cfg=config;engineName();
 });
 let pendingSave=Promise.resolve();
@@ -297,7 +298,7 @@ function setView(next){
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 function directionChanged(){
- whole.pause('翻译方向已更改。');cancelAll();
+ whole.pauseTranslation('翻译方向已更改。');cancelAll();
  save('languages-v14',pair());refreshMode();
  if(current?.translation)notice('翻译方向已切换，点击重译更新当前译文。',2150);
 }
@@ -448,7 +449,7 @@ function record(item){
 }
 async function translate(retry=false){
  if(loading||!current?.text||!doc)return;
- whole.pause('已切换至选段翻译。');
+ whole.pauseTranslation('已切换至选段翻译。');
  const item=current,engine=cfg,lang=pair(),owner=doc;
  stop(item);errors.delete(item);
  const controller=new AbortController();jobs.set(item,controller);
@@ -536,15 +537,10 @@ function dictionary(en='',zh=''){
  };
 }
 $('dict').onclick=()=>dictionary();
-function fontSize(n){font=Math.min(24,Math.max(13,n));document.body.style.setProperty('--sz',font+'px');save('font',font)}
-$('fontMinus').onclick=()=>fontSize(font-1);$('fontPlus').onclick=()=>fontSize(font+1);
-function theme(n){dark=n;document.body.classList.toggle('dark',n);save('night',n);$('theme').replaceChildren(icon(n?'sun':'moon'));$('theme').title=n?'日间模式':'夜间模式'}
-$('theme').onclick=()=>theme(!dark);
+installAppearance();
 window.addEventListener('storage',e=>{
  if(e.key==='dict'){custom=pref('dict',{});termList();clearLink()}
  if(e.key==='auto')$('auto').checked=pref('auto',true);
- if(e.key==='night')theme(pref('night',false));
- if(e.key==='font')fontSize(pref('font',16));
 });
 
 
@@ -632,7 +628,7 @@ function configure(){
 async function saveEngine(params){
  const next=await call('configure',params.mode==='local'?{mode:'local'}:params);
  const interrupted=busy;
- whole.pause('模型设置已更新。');cancelAll();cfg=next;
+ whole.pauseTranslation('模型设置已更新。');cancelAll();cfg=next;
  if(current&&(interrupted||!current.translation)){
   if(current.translation)result(current.translation,current.by,current.mode);
   else state('ready');
@@ -643,29 +639,59 @@ async function saveEngine(params){
 }
 $('localNow').onclick=()=>saveEngine({mode:'local'}).catch(fail);
 $('about').onclick=()=>{
+ const linkIcon='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>';
  modal('关于译页',`<div class="aboutInfo">
-  <div class="row"><strong>译页 · 英文文献阅读器</strong><span>v1.4.0</span></div>
-  <p>版权所有 © 2026 TTtangtangTT</p>
-  <div class="usageNote"><strong>仅限非商业使用</strong>
-   <p>可免费用于个人学习、非商业教学和科研。禁止转售、收费代装、提供有偿服务或用于企业经营和商业产品。</p>
-   <p>第三方组件、模型和词库按各自许可使用。</p>
+  <div class="aboutName"><div><strong>译页</strong><span>v1.5.0</span><small>英文文献阅读器</small></div>
+   <button type="button" id="aboutChanges" aria-controls="releaseText" aria-expanded="false">更新公告</button>
   </div>
-  <details id="licenseDetails"><summary>查看非商业使用许可全文</summary>
-   <div id="licenseText" tabindex="0" aria-label="许可全文"></div>
-  </details>
-  <div class="contact">许可咨询与使用反馈</div>
-  <div class="row"><span id="contactEmail">yiyeservice@163.com</span>
-   <button type="button" id="copyEmail" class="lineBtn">复制邮箱</button>
+  <div class="usageNote"><strong>仅限非商业使用</strong>
+   <p>个人学习、非商业教学和科研可免费使用。禁止转售、收费代装、提供有偿服务或用于企业经营。未经书面许可，请勿重新分发程序或修改版。</p>
+  </div>
+  <div class="aboutContact">
+   <div><small>许可咨询与使用反馈</small><span id="contactEmail">yiyeservice@163.com</span></div>
+   <button type="button" id="copyEmail">复制邮箱</button>
+  </div>
+  <div id="licenseDetails">
+   <div id="licenseText" role="region" tabindex="0" aria-label="译页非商业使用许可全文">正在读取许可…</div>
+   <section id="releaseText" tabindex="0" aria-label="更新公告" hidden>
+    <h3>v1.5.0 更新公告</h3>
+    <h4>翻译整篇论文并另存为 PDF</h4>
+    <p>在「全文」里点「翻译并导出 PDF」。正文按原栏排版，保留识别出的公式、图表和页码。扫描件的 OCR 译文和放不下的段落附在文末。再次导出可以直接使用已保存的译文。</p>
+    <h4>自选主题色和字体</h4>
+    <p>点工具栏的「外观」，可以分别设置界面和阅读字体，调整字号、行距和粗细。保留默认绿色，支持自定义颜色和跟随系统切换深浅模式。</p>
+   </section>
+  </div>
+  <div class="aboutFooter">
+   <small>版权所有 © 2026 TTtangtangTT。仅限非商业使用。</small>
+   <div id="aboutMessage" role="status"></div>
+   <div class="aboutLinks">
+    <button type="button" id="projectHome" title="在浏览器中打开项目主页">项目主页${linkIcon}</button>
+    <button type="button" id="projectSource" title="在浏览器中查看 GitHub 源码">GitHub 源码${linkIcon}</button>
+    <button type="button" id="aboutClose" class="primary">关闭</button>
+   </div>
   </div>
  </div>`);
- $('copyEmail').onclick=()=>copy($('contactEmail').textContent);
- const details=$('licenseDetails'),text=$('licenseText');
- details.ontoggle=async()=>{
-  if(!details.open||text.textContent)return;
-  text.textContent='正在读取许可…';
-  try{text.textContent=await call('license')}
-  catch{text.textContent='无法读取使用许可，请查看程序目录中的 LICENSE.txt。'}
+ const logo=$('about').querySelector('svg').cloneNode(true);
+ document.querySelector('.aboutName').prepend(logo);
+ const text=$('licenseText'),status=$('aboutMessage'),copyButton=$('copyEmail');
+ const news=$('releaseText'),toggle=$('aboutChanges');
+ toggle.onclick=()=>{
+  const show=news.hidden;
+  text.hidden=show;news.hidden=!show;
+  toggle.textContent=show?'许可全文':'更新公告';
+  toggle.setAttribute('aria-expanded',String(show));
  };
+ call('license').then(value=>{text.textContent=value},()=>{text.textContent='无法读取使用许可，请查看程序目录中的 LICENSE.txt。'});
+ copyButton.onclick=async()=>{
+  status.textContent='';
+  try{await call('copy',{text:$('contactEmail').textContent});copyButton.textContent='已复制';setTimeout(()=>copyButton.textContent='复制邮箱',1800)}
+  catch{status.textContent='剪贴板忙，请重试或直接选择邮箱地址。'}
+ };
+ for(const [id,target] of [['projectHome','home'],['projectSource','source']])$(id).onclick=()=>{
+  status.textContent='';
+  call('projectLink',{target}).catch(e=>status.textContent=e.message||'无法打开页面，请检查默认浏览器设置。');
+ };
+ $('aboutClose').onclick=close;
 };
 $('settings').onclick=configure;
 $('engine').onclick=()=>{
@@ -796,7 +822,14 @@ async function exportPdf(){
  }catch{notice('无法导出此 PDF，可能受加密或文件格式限制。可改为导出阅读笔记。',5200)}
  finally{$('export').disabled=false}
 }
-$('export').onclick=()=>menu($('export'),[['file-text','另存带标注的 PDF',exportPdf],['notebook-pen','导出 Markdown 阅读笔记',exportNotes],...(whole.hasText()?[['languages','导出全文双语笔记',whole.exportNotes]]:[])],'right');
+$('export').onclick=()=>menu($('export'),[
+ ['languages',whole.running?'查看全文任务':whole.hasText()?'导出已译页 PDF':'翻译并导出 PDF',()=>{
+  showTab('translate');setView('paper');
+  if(!whole.running)return whole.hasText()?whole.exportSaved():whole.translatePdf();
+ }],
+ ['file-text','另存带标注的 PDF',exportPdf],['notebook-pen','导出 Markdown 阅读笔记',exportNotes],
+ ...(whole.hasText()?[['languages','导出全文双语笔记',whole.exportNotes]]:[])
+],'right');
 $('saveNotes').onclick=exportNotes;
 document.addEventListener('keydown',e=>{
  if($('modal').open)return;
@@ -821,7 +854,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('contextmenu',e=>{if(e.target.closest('input,textarea'))return;e.preventDefault()});
 async function start(){
- setColor(activeColor);fontSize(font);theme(dark);
+ setColor(activeColor);
  $('sidebar').hidden=innerWidth<=1050||!pref('rail',true);
  const init=await call('init');cfg=init.config;engineName();workspace.render(init.workspace);
  await loadDocument(init.file);

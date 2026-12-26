@@ -8,13 +8,15 @@
 <link rel="stylesheet" href="textlayer.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="reading.css">
+<link rel="stylesheet" href="export.css">
 <link rel="stylesheet" href="dictionary.css">
+<link rel="stylesheet" href="appearance.css">
 <script type="module" src="boot.js"></script>
 </head>
 <body>
 <div id="opening" role="status"><span>正在加载阅读器…</span><button id="reloadApp" class="lineBtn" hidden>重新加载</button></div>
 <header>
- <button type="button" class="brand" id="about" title="关于译页与使用许可" aria-haspopup="dialog"><svg viewBox="0 0 512 512" width="34" height="34" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#08796c"/><path fill="#fff" d="M88 126L226 177V396L88 345Z"/><path fill="#a7ead3" d="M258 177L424 112V331L258 396Z"/><path fill="#fff" d="M258 177L360 77V291L258 396Z"/></svg>译页</button>
+ <button type="button" class="brand" id="about" title="关于译页、更新公告与使用许可" aria-haspopup="dialog"><svg viewBox="0 0 512 512" width="34" height="34" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#08796c"/><path fill="#fff" d="M88 126L226 177V396L88 345Z"/><path fill="#a7ead3" d="M258 177L424 112V331L258 396Z"/><path fill="#fff" d="M258 177L360 77V291L258 396Z"/></svg>译页</button>
  <span class="vr"></span>
  <nav id="papers" hidden aria-label="已打开的文献"></nav>
  <button id="file" class="file" title="最近打开"><i data-icon="file-text"></i><span id="filename">打开文献</span><i data-icon="chevron-down"></i></button>
@@ -22,8 +24,9 @@
  <button id="detach" hidden title="将当前文献移到独立窗口"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M14 3h7v7M21 3 10 14"/></svg><span class="wide">拆分窗口</span></button>
  <button id="open" class="primary" title="打开 PDF  (Ctrl+O)"><i data-icon="folder-open"></i>打开 PDF</button>
  <button id="newWindow" hidden title="在新窗口打开 PDF  (Ctrl+N)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M12 11v6M9 14h6"/></svg><span class="wide">新窗口</span></button>
- <button id="export" title="导出标注"><i data-icon="download"></i><span class="wide">导出</span></button>
+ <button id="export" title="导出 PDF 或笔记"><i data-icon="download"></i><span class="wide">导出</span></button>
  <span class="vr"></span>
+ <button id="appearance" title="外观 · 主题色与字体" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1.3c2.1 0 2.1-1.7 1.1-2.7-1.1-1.2-.6-3.1 1.6-3.1h1.8c2.5 0 3.6-2.3 3.1-5.1A9 9 0 0 0 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.1" cy="12.7" r="1.3"/><circle cx="9.2" cy="8.3" r="1.3"/><circle cx="13.6" cy="7.5" r="1.3"/><circle cx="17" cy="10.4" r="1.3"/></g></svg><span class="wide">外观</span></button>
  <button id="theme" title="夜间模式"><i data-icon="moon"></i></button>
  <button id="settings" title="翻译设置"><i data-icon="settings"></i></button>
 </header>
@@ -132,6 +135,44 @@
 <div id="menu" class="pop" hidden></div>
 <div id="toast" role="status" hidden></div>
 <div id="drop" hidden><i data-icon="file-plus-2"></i>松开以打开 PDF</div>
-<dialog id="modal"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="closeModal" title="关闭"><i data-icon="x"></i></button></div><div id="modalContent"></div></dialog>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="dialogHead"><h2 id="modalTitle"></h2><button id="closeModal" title="关闭"><i data-icon="x"></i></button></div><div id="modalContent"></div></dialog>
+<template id="lookTemplate">
+ <form id="lookForm" autocomplete="off">
+  <div class="lookScroll">
+   <h3 id="lookModeTitle">显示模式</h3>
+   <div id="lookModes" role="radiogroup" aria-labelledby="lookModeTitle"></div>
+   <div class="lookHeading"><h3 id="lookPaintTitle">主题色</h3><span id="lookColorName"></span></div>
+   <div class="lookColors">
+    <div id="lookSwatches" role="radiogroup" aria-labelledby="lookPaintTitle"></div>
+    <div class="lookCustom">
+     <input id="lookChip" type="color" aria-label="打开自定义颜色选择器" title="自定义颜色">
+     <input id="lookHex" maxlength="7" spellcheck="false" aria-label="自定义主题色" aria-describedby="lookError">
+    </div>
+   </div>
+   <div class="lookFonts">
+    <label for="lookUI">界面字体<select id="lookUI"><option value="">系统默认</option></select></label>
+    <label for="lookFont">阅读字体<select id="lookFont"><option value="">默认字体</option></select></label>
+    <button id="lookBold" class="lineBtn" type="button" aria-label="加粗阅读文字" aria-pressed="false"><b aria-hidden="true">B</b>加粗</button>
+   </div>
+   <div class="lookSliders">
+    <div><div class="lookHeading"><label for="lookSize">阅读字号</label><output id="lookSizeValue" for="lookSize"></output></div>
+     <input type="range" id="lookSize" min="13" max="34" step="1"></div>
+    <div><div class="lookHeading"><label for="lookLeading">行间距</label><output id="lookLineValue" for="lookLeading"></output></div>
+     <input type="range" id="lookLeading" min="125" max="210" step="1"></div>
+   </div>
+   <div class="lookSample">
+    <h3>阅读预览</h3>
+    <div id="lookPreview" tabindex="0">研究人员对比了多期卫星影像，记录了河流水位（water level）随季节的变化。</div>
+   </div>
+   <p class="lookHint">阅读样式用于原文、译文和词典释义，不影响 PDF 版面和导出文件。</p>
+  </div>
+  <div id="lookError" role="alert"></div>
+  <div class="lookActions">
+   <button id="lookReset" type="button">恢复默认</button>
+   <button id="lookCancel" type="button" class="lineBtn">取消</button>
+   <button id="lookSave" type="submit" class="primary">保存外观</button>
+  </div>
+ </form>
+</template>
 </body>
 </html>

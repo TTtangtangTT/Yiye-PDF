@@ -1,5 +1,8 @@
-import {$,call,copy,ask,download,store,notice,fail,button} from './common.js';
+import {$,call,copy,ask,download,store,notice,fail,button,icon} from './common.js';
 import {extractPage} from './paper.js';
+import {pageLayout,textOf} from './pageLayout.js';
+import {translatePage} from './pageTranslation.js';
+import {exportTranslation,checkExport} from './pdfExport.js';
 import {translateBlocks,pairName,localPair,localError} from './translate.js';
 
 async function recognize(pdf,n,signal){
@@ -28,11 +31,14 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
   '<div id="wholeRange" class="row"><label for="wholeFrom">页码</label><input id="wholeFrom" type="number" min="1" value="1" aria-label="起始页"><span>至</span><input id="wholeTo" type="number" min="1" aria-label="结束页"><button id="allPages">全部</button></div>'+
   '<label class="ocrOption"><input type="checkbox" id="wholeOcr">无文字页尝试本机英文 OCR</label>'+
   '<p id="wholeHint" class="hint"></p><progress id="wholeProgress" value="0" max="1" aria-label="整篇翻译进度"></progress>'+
-  '<div id="wholeStatus" role="status"></div><div class="row wholeButtons"><button class="primary" id="wholeStart">翻译全文</button><button id="wholePause" class="lineBtn" hidden>暂停</button><button id="wholeExport" class="lineBtn" disabled>导出双语笔记</button></div></div>'+
+  '<div id="wholeStatus" role="status"></div><button class="primary" id="wholePdf"><span>翻译并导出 PDF</span></button>'+
+  '<div class="row wholeButtons"><button class="lineBtn" id="wholeStart">翻译全文</button><button id="wholePause" class="lineBtn" hidden>暂停</button><button id="wholeExport" class="lineBtn" disabled>导出双语笔记</button></div>'+
+  '<details id="wholePdfInfo"><summary>PDF 如何保留原排版？</summary><p>译文按段排回原栏，保留已识别的公式、图表和页码。扫描件的 OCR 译文、无法定位或放不下的译文附在文末。只翻译部分页时，其他页保留原样。另存副本，不改原文件。</p></details></div>'+
   '<div id="wholeReview" hidden><div class="row"><button id="wholePrev" aria-label="上一页译文">‹</button><select id="wholeSelect" aria-label="已翻译页面"></select><button id="wholeNext" aria-label="下一页译文">›</button><span class="flex"></span><button id="wholeJump">原页</button><button id="wholeCopy">复制</button></div>'+
   '<div id="wholeBy"></div><details><summary>查看原文</summary><div id="wholeOriginal" dir="auto"></div></details><div id="wholeText" dir="auto"></div></div>';
  let key='',boundPdf=null,set=null,task=null,page=0,total=0,msg='',detail='',follow=true,loaded=false,saving=Promise.resolve();
  const clear=button('trash-2','清除本篇全文翻译',()=>clearTask().catch(fail));
+ $('wholePdf').prepend(icon('download'));
  clear.id='wholeClear';clear.hidden=true;
  $('wholeReset').after(clear);
  const available=()=>loaded&&!loading()&&viewer.pdf===boundPdf;
@@ -62,7 +68,7 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
   $('wholeSelect').value=String(page);
   $('wholePrev').disabled=page===items[0].n;$('wholeNext').disabled=page===items.at(-1).n;
   if(newRow&&newRow.n!==page)return;
-  $('wholeBy').textContent=pairName(set.pair)+' · '+set.engine+(r.ocr?' · OCR':'')+(r.warn?' · 数字需核对':'')+(r.formulas?' · 公式保留':'');
+  $('wholeBy').textContent=pairName(set.pair)+' · '+set.engine+(r.ocr?' · OCR':'')+(r.warn?' · 数字需核对':'')+(r.formulas?' · 公式保留':'')+(r.missed?' · '+r.missed+' 段保留原文':'')+(r.unchanged?' · 本页保留原文':'');
   $('wholeReview').querySelector('details').hidden=!r.text;
   $('wholeOriginal').textContent=r.text||'';
   $('wholeText').textContent=r.error||r.translation;
@@ -84,13 +90,18 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
   const {from,to}=range(),changed=set&&(!matched()||from!==set.from||to!==set.to);
   const complete=!!all&&done===all;
   $('wholeTotal').textContent=total?'共 '+total+' 页':'';
-  $('wholeHint').textContent=c.mode==='local'?'在本机逐页翻译，自动保存进度。独立公式保留原文。':'逐页发送给 '+c.model+'，可能产生 API 费用。独立公式在本机保留。';
+  $('wholeHint').textContent=complete&&!changed?'使用已保存的译文导出，不会重新翻译。':c.mode==='local'?'本机翻译，逐页保存。译文 PDF 保留原页图表和识别出的公式。':'正文将发送给 '+c.model+'，可能产生 API 费用。';
   $('wholeProgress').hidden=!set;
   $('wholeProgress').max=all||1;$('wholeProgress').value=done;
-  const status=complete?'已完成':running?'正在翻译':all&&rows().length===all?'部分页面未译':set?'已暂停':'';
+  const status=task?.exporting?'正在导出':complete?'已完成':running?'正在翻译':all&&rows().length===all?'部分页面未译':set?'已暂停':'';
   $('wholeStatus').textContent=[status,set?done+' / '+all+' 页':'',missed?missed+' 页未译':'',detail,msg].filter(Boolean).join(' · ');
   $('wholeStart').hidden=running||(complete&&!changed);
   $('wholePause').hidden=!running;
+  $('wholePause').textContent=task?.exporting?'取消导出':'暂停';
+  $('wholePdf').hidden=running;
+  $('wholePdf').disabled=!available()||!total;
+  $('wholePdf').querySelector('span').textContent=complete&&!changed?'导出译文 PDF':
+   set&&!changed&&prior()?'继续翻译并导出 PDF':from===1&&to===total?'翻译并导出 PDF':'翻译所选页并导出 PDF';
   $('wholeReset').hidden=running||!set||changed;
   clear.hidden=running||!set||!loaded;
   $('wholeStart').textContent=set&&!changed?(rows().length===all&&missed?'重试未译页':'继续翻译'):(from===1&&to===total?'翻译全文':'翻译所选页');
@@ -101,6 +112,9 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
  function pause(reason=''){
   if(!task)return;
   task.abort();task=null;detail='';msg=reason;show();
+ }
+ function pauseTranslation(reason){
+  if(!task?.exporting)pause(reason);
  }
  async function clearTask(){
   if(!set||task||!available())return;
@@ -133,21 +147,47 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
   }catch{msg='无法读取已保存的进度'}
   if(key===docKey&&pdf===boundPdf){loaded=true;review();show()}
  }
- async function start(force=false){
+ async function makePdf(control){
+  control.signal.throwIfAborted();
+  if(task!==control)return;
+  const current=set;
+  control.exporting=true;
+  detail='准备排版';msg='';show();
+  const report=s=>{if(task===control){detail=s;show()}};
+  const done=await exportTranslation(boundPdf,current,$('filename').textContent,control.signal,report);
+  if(task===control)msg=done;
+ }
+ async function exportSaved(){
+  if(!available()||task||!prior())return;
+  const control=task=new AbortController();
+  try{await makePdf(control)}
+  catch(e){if(!control.signal.aborted){msg=e.message;fail(e)}}
+  finally{if(task===control){task=null;detail='';show()}}
+ }
+ async function start(force=false,withPdf=false){
   if(task||!available()||!total)return;
-  const startedKey=key;
+  const startedKey=key,previous=set;
   const engine=settings(),lang=pair(),pdf=viewer.pdf,{from,to}=range();
+  const unchanged=()=>available()&&startedKey===key&&pdf===viewer.pdf&&previous===set&&
+   engine.revision===settings().revision&&!task&&range().from===from&&range().to===to&&
+   lang.source===pair().source&&lang.target===pair().target;
   if(!Number.isInteger(from)||!Number.isInteger(to)||from<1||from>to||to>total){
    msg='页码范围应在 1 至 '+total+' 之间';show();return;
   }
   if(engine.mode==='local'&&!localPair(lang)){notice(localError);return}
+  if(withPdf){
+   try{await checkExport(pdf)}
+   catch(e){if(unchanged()){msg=e.message;show();notice(msg,6000)}return}
+   if(!unchanged())return;
+  }
   const fresh=force||!matched()||set.from!==from||set.to!==to;
   const count=to-from+1-(fresh?0:prior());
+  if(withPdf&&!count)return exportSaved();
   const confirm=[];
   if(fresh&&set&&prior())confirm.push('本次会替换当前文献的全文翻译记录。如需保留，请先导出。');
   if(engine.mode!=='local')confirm.push('将把 '+count+' 页的正文和匹配术语发送至已配置的 '+engine.model+' 服务进行翻译，可能产生费用。请确认可以提交这些内容。');
   if(confirm.length&&!await ask('确认全文翻译',confirm.join('\n\n'),'开始翻译'))return;
-  if(!available()||startedKey!==key||pdf!==viewer.pdf||engine.revision!==settings().revision||task)return;
+  if(!unchanged())return;
   if(fresh){
    set={identity:identity(engine,lang),pair:lang,engine:engineLabel(engine),from,to,pages:{}};
    page=0;follow=true;review();
@@ -164,8 +204,11 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
     active=n;signal.throwIfAborted();
     if(settings().revision!==engine.revision)throw Error('模型已更改，请确认后继续。');
     detail='第 '+n+' 页 · 读取中';show();
-    let ocr=viewer.ocrPages.get(n),blocks=[],problem='';
-    try{blocks=await extractPage(pdf,n,ocr)}
+    let ocr=viewer.ocrPages.get(n),blocks=[],problem='',layout=null;
+    try{
+     if(!ocr?.length)layout=await pageLayout(pdf,n).catch(()=>null);
+     blocks=layout?.blocks||await extractPage(pdf,n,ocr);
+    }
     catch{problem='无法提取此页文字，已跳过。可尝试英文 OCR 或重新加载文件。'}
     signal.throwIfAborted();
     if(!blocks.length&&set.ocr&&!ocr){
@@ -176,13 +219,16 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
      }catch(e){signal.throwIfAborted();problem=e.message}
     }
     signal.throwIfAborted();
-    const row={n,text:blocks.map(b=>b.text).join('\n\n'),ocr:!!ocr?.length};
+    const row={n,text:textOf(blocks),ocr:!!ocr?.length};
     if(!blocks.length)row.error=problem||'未提取到可翻译文字。扫描件可启用本机英文 OCR 后重试。';
     else{
-     const progress=(i,total)=>{detail='第 '+n+' 页'+(total>1?' · 第 '+i+' / '+total+' 段':'');show()};
+     const progress=(i,total)=>{if(task===control){detail='第 '+n+' 页'+(total>1?' · 第 '+i+' / '+total+' 批':'');show()}};
      try{
-      const res=await translateBlocks(blocks,{engine,pair:lang,custom,signal,progress});
-      signal.throwIfAborted();row.translation=res.translation;row.formulas=res.formulas;
+      const opts={engine,pair:lang,custom,signal,progress};
+      const res=layout?await translatePage(blocks,opts):await translateBlocks(blocks,opts);
+      signal.throwIfAborted();
+      row.translation=res.translation;row.formulas=res.formulas;
+      if(layout){row.runs=res.runs;row.missed=res.missed;row.unchanged=res.unchanged}
       row.warn=numberList(row.text)!==numberList(row.translation);
      }catch(e){
       signal.throwIfAborted();
@@ -196,8 +242,10 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
     review(row);
     show();await new Promise(ok=>setTimeout(ok,0));
    }
+   signal.throwIfAborted();
    if(prior()!==size())msg='可查看未译页并重试';
-  }catch(e){if(!signal.aborted)msg='第 '+active+' 页未完成。'+e.message}
+   if(withPdf&&prior())await makePdf(control);
+  }catch(e){if(!signal.aborted){msg=(control.exporting?'导出失败。':'第 '+active+' 页未完成。')+e.message;notice(msg,6000)}}
   finally{if(task===control){task=null;detail='';review();show()}}
  }
  function exportNotes(){
@@ -213,10 +261,11 @@ export function installWhole({viewer,settings,pair,terms,beforeStart,loading}){
   download(file+' - 全文对照.md','\ufeff'+md.join('\r\n'),'text/markdown');
  }
  $('wholeStart').onclick=()=>start().catch(fail);
+ $('wholePdf').onclick=()=>start(false,true).catch(fail);
  $('wholePause').onclick=()=>pause();
  $('wholeReset').onclick=()=>start(true).catch(fail);
  $('wholeExport').onclick=exportNotes;
  $('wholeFrom').oninput=$('wholeTo').oninput=()=>{msg='';show()};
  $('allPages').onclick=()=>{$('wholeFrom').value=1;$('wholeTo').value=total;msg='';show()};
- return {show,reset,pause,exportNotes,flush:()=>saving,hasText:()=>!!prior(),get running(){return !!task}};
+ return {show,reset,pause,pauseTranslation,exportNotes,exportSaved,translatePdf:()=>start(false,true),flush:()=>saving,hasText:()=>!!prior(),get running(){return !!task}};
 }

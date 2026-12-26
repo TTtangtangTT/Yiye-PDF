@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2faf6">
+  <meta name="description" content="译页是 Windows 上的英文论文 PDF 阅读器，支持选段对照、全文翻译、PDF 导出和标注。自带离线中英翻译模型，可接入 DeepSeek。仅限非商业使用。">
+  <meta name="referrer" content="no-referrer">
+  <meta property="og:title" content="译页 · 英文论文阅读器">
+  <meta property="og:description" content="在 PDF 中划词、读译文，也可以把整篇论文翻译后另存为 PDF。">
+  <meta property="og:image" content="https://tttangtangtt.github.io/Yiye-PDF/reader.png">
+  <meta property="og:url" content="https://tttangtangtt.github.io/Yiye-PDF/">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://tttangtangtt.github.io/Yiye-PDF/">
+  <title>译页 · 英文论文阅读器</title>
+  <link rel="icon" href="yiye.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 18.5 5.5M6 5.5h12.5V18"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 3.7 2 4.6v14c3.6-.9 7-.5 10 1.3 3-1.8 6.4-2.2 10-1.3v-14C18 3.7 15 4 12 6Zm0 0v13.6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="answer" viewBox="0 0 24 24"><path d="M6 3.5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9l-5 3V18a3 3 0 0 1-1-2.5v-9a3 3 0 0 1 3-3Z"/><path d="M7.5 9H16m-8.5 4h5"/></symbol>
+    <symbol id="window" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+    <symbol id="zoom" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+  </svg>
+  <a href="#main" class="skip">跳过导航</a>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="./" aria-label="译页首页"><img src="yiye.svg" alt="" width="38" height="38">译页</a>
+      <nav aria-label="主导航">
+        <a href="#features">功能演示</a>
+        <a href="#start">使用方法</a>
+        <a href="#faq">常见问题</a>
+        <a href="#license">使用许可</a>
+      </nav>
+      <a class="sibling" href="https://tttangtangtt.github.io/Tingda/" aria-label="访问听答主页"><img src="tingda.svg" width="22" height="22" alt="">听答</a>
+      <a class="github" href="https://github.com/TTtangtangTT/Yiye-PDF" aria-label="GitHub 源码">GitHub <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="headline">
+      <div class="ribbon" aria-hidden="true"></div>
+      <div class="wrap lead">
+        <div class="intro">
+          <p class="platform"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#window"/></svg> Windows 桌面版<span></span><a href="https://github.com/TTtangtangTT/Yiye-PDF/releases/tag/v1.5.0" aria-label="查看 v1.5.0 更新公告">v1.5.0</a></p>
+          <h1 id="headline">英文论文阅读器</h1>
+          <p class="summary">在 PDF 里拖选一段英文，译页会在右侧显示中文。选中译文里的词或短句，就能找到对应的原文。也可以翻译整篇论文，另存为 PDF。</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/TTtangtangTT/Yiye-PDF/releases/latest/download/Yiye-Windows-x64.zip"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#download"/></svg>下载 Windows 版</a>
+            <a class="button secondary" href="Yiye-Guide.pdf"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#book"/></svg>使用指南</a>
+          </div>
+          <p class="file-info">Windows 10 / 11 x64<i></i>约 206 MB<i></i><a href="#license">仅限非商业使用</a></p>
+        </div>
+        <div class="sample" aria-label="中英对照示例">
+          <div class="sample-title"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#book"/></svg>英文原文<span>内置示例 · 第 1 页</span></div>
+          <p id="original" lang="en"><span data-pair="place">In river floodplains</span>, <span data-pair="turn">however</span>, <span data-pair="season">seasonal variations</span> in <span data-pair="level" class="paired">water level</span> <span data-pair="contrast">can obscure the distinction between</span> <span data-pair="flood">temporary flooding</span> <span data-pair="and">and</span> <span data-pair="land">persistent changes in land cover</span>.</p>
+          <div class="reply">
+            <div class="sample-title"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#answer"/></svg>学术译文<span id="hint">点选或拖选中文，核对原文</span></div>
+            <p id="translation" aria-describedby="hint"><span data-pair="turn">然而</span>，<span data-pair="place">在河流泛滥平原上</span>，<span data-pair="level" class="paired">水位</span>的<span data-pair="season">季节性波动</span><span data-pair="contrast">可能使</span><span data-pair="flood">短期淹水</span><span data-pair="and">与</span><span data-pair="land">持续的土地覆盖变化</span><span data-pair="contrast">难以区分</span>。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="features" class="wrap tour">
+      <div class="feature-copy">
+        <div class="kicker">功能演示</div>
+        <h2>在译页里读一篇论文</h2>
+        <div class="steps">
+          <a class="step active" href="reader.png" data-name="选段翻译和学术术语">
+            <span class="number">01</span>
+            <span><strong>选段翻译</strong><span class="explain">按住鼠标左键，拖选要读的部分。右侧会显示原文、译文和相关术语。需要连续读几段时，可以打开「连翻」。</span></span>
+          </a>
+          <a class="step" href="aligned-clause.png" data-name="在论文里核对译文">
+            <span class="number">02</span>
+            <span><strong>原文对照</strong><span class="explain">选中译文里的「水位」，论文中的 water level 会高亮。选中短句或整句也能对照，点彩色圆点可以留下标记。</span></span>
+          </a>
+          <a class="step" href="whole.png" data-name="全文翻译与 PDF 导出">
+            <span class="number">03</span>
+            <span><strong>全文翻译</strong><span class="explain">在「全文」里点「翻译并导出 PDF」。译文会排回原来的栏内，已识别的公式和图表留在原处，放不下的段落附在文末。</span></span>
+          </a>
+          <a class="step" href="appearance.png" data-name="主题色与字体">
+            <span class="number">04</span>
+            <span><strong>外观设置</strong><span class="explain">点右上角的调色盘，选择主题色。界面和阅读区可分别选字体，还能预览字号、行距和加粗效果。</span></span>
+          </a>
+        </div>
+        <p class="step-caption" aria-live="polite"></p>
+      </div>
+      <div class="visual">
+        <a id="preview" href="reader.png" aria-label="放大查看选段翻译">
+          <img id="shot" src="reader.png" alt="在左侧论文里选中摘要，右侧显示学术译文和术语" width="1360" height="900" loading="lazy">
+          <span class="magnify"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#zoom"/></svg></span>
+        </a>
+      </div>
+    </section>
+    <section id="start" class="how">
+      <div class="wrap">
+        <div class="kicker">使用方法</div>
+        <div class="how-title"><h2>第一次打开译页</h2><a class="text-link" href="Yiye-Guide.pdf">两页使用指南 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></a></div>
+        <ol>
+          <li><span>1</span>
+            <h3>解压 Windows 版</h3>
+            <p>右键点击<a href="https://github.com/TTtangtangTT/Yiye-PDF/releases/latest/download/Yiye-Windows-x64.zip">下载包</a>，选择「全部解压」。打开「译页」文件夹，双击「译页.exe」。模型已随包提供，请保留同目录的文件和文件夹。</p>
+          </li>
+          <li><span>2</span>
+            <h3>试读一段摘要</h3>
+            <p>在内置示例里拖选英文，松开鼠标就能看到中文。点「词典」可以查词。默认使用本地离线翻译，无需注册或填写 API Key。</p>
+          </li>
+          <li><span>3</span>
+            <h3>打开自己的论文</h3>
+            <p>把 PDF 拖进窗口。选中文字后按 H 做标记，右键可以改色或添加笔记。需要保存译文时，打开<a class="open-image" data-name="全文翻译和导出" href="whole.png">「全文」</a>，选择页码范围后导出。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <aside class="related" aria-label="相关软件">
+      <a class="wrap sibling-link" href="https://tttangtangtt.github.io/Tingda/">
+        <img src="tingda.svg" width="52" height="52" alt="">
+        <span><strong>听答 · 面试与答辩助手</strong><span>准备答辩时，把论文和项目资料导入听答。听答可以转写提问，找出相关原文，供你核对回答。</span></span>
+        <span class="visit">了解听答<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></span>
+      </a>
+    </aside>
+    <section id="faq" class="wrap questions">
+      <div class="aside"><h2>常见问题</h2><a class="text-link" href="使用说明.txt">完整使用说明 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></a></div>
+      <div class="answers">
+        <details>
+          <summary>全文翻译会覆盖我的 PDF 吗？</summary>
+          <p>译页会让你另存一份副本。翻译整篇或指定页面时，原 PDF 都会保留。未选的页保持原样，原有页码和分栏也会保留。</p>
+          <p>文字层清晰的论文通常可以原位排版。识别出的公式、表格和插图保留原样。译文过长或无法定位时，会附在文末并标明来源页。复杂的上下标和混排公式请对照原稿核实。</p>
+        </details>
+        <details>
+          <summary>扫描件、加密文件也能翻译吗？</summary>
+          <p>英文扫描件可在「全文」勾选「无文字页尝试本机英文 OCR」，需要 Windows 英文 OCR 组件。原扫描页保留，译文附在文末。</p>
+          <p>密码保护的 PDF 即使可以打开，也可能无法另存译文 PDF。可以改用「翻译全文」，再导出双语笔记。</p>
+        </details>
+        <details>
+          <summary>离线翻译用的是什么模型？</summary>
+          <p>译页自带 Helsinki-NLP 的 OPUS-MT 英译中与中译英模型，通过 CTranslate2 在本机 CPU 上运行。离线翻译和查词都不需要联网。专业术语、否定和数值请结合原文核实。</p>
+        </details>
+        <details>
+          <summary>可以接入自己的 DeepSeek 吗？</summary>
+          <p>点右上角齿轮，选择「DeepSeek 官方 API」。填写自己的 API Key，点「获取模型」，选好模型后保存。其他服务可选「自定义接口 · OpenAI 兼容」。回到右下角，点「切回离线」即可使用本机模型。</p>
+          <p>在线翻译会把待译文字和匹配的术语发给所选服务，可能按用量计费。在线全文翻译会先请你确认。已完成的译文可以重复导出，无需再次翻译。</p>
+        </details>
+        <details>
+          <summary>字体和主题色会影响导出的 PDF 吗？</summary>
+          <p>不会。调色盘里的设置用于阅读器界面、右栏原文、译文和词典释义。默认绿色可随时恢复，原来的荧光笔颜色保持不变。</p>
+        </details>
+        <details>
+          <summary>升级后，之前的标注还能看到吗？</summary>
+          <p>在同一台电脑、同一个 Windows 账户下，译页会从本机读取标注、笔记和已保存的全文进度。升级前建议先导出重要笔记，退出程序，再把新版本解压到新文件夹。</p>
+        </details>
+        <details>
+          <summary>下载后为什么找不到程序？</summary>
+          <p>在 GitHub 的 Releases 中请选择 Yiye-Windows-x64.zip。自动生成的 Source code 只包含源码。请完整解压，并确认已安装 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。离线引擎如无法启动，请检查 Visual C++ 2015–2022 x64 运行库。</p>
+        </details>
+      </div>
+    </section>
+    <section class="license" id="license">
+      <div class="wrap license-inner">
+        <div><h2>源码公开，仅限非商业使用</h2>
+          <p>个人学习、非商业教学和科研可免费使用。请勿转售、收费代装或用于有偿服务。未经书面许可，请勿重新分发程序或修改版。第三方组件适用各自的许可。</p>
+          <a class="text-link" href="LICENSE.txt">阅读完整许可 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></a>
+        </div>
+        <div class="contact"><p>许可咨询与使用反馈</p>
+          <a href="mailto:yiyeservice@163.com"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#mail"/></svg>yiyeservice@163.com</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span><img src="yiye.svg" width="25" height="25" alt="">译页 <small>© 2026 TTtangtangTT</small></span>
+    <div><a href="https://github.com/TTtangtangTT/Yiye-PDF">GitHub 源码</a><a href="https://github.com/TTtangtangTT/Yiye-PDF/releases">更新公告</a><a href="LICENSE.txt">使用许可</a></div>
+  </footer>
+  <dialog aria-labelledby="photo-title">
+    <div class="photo">
+      <div class="photo-title"><h2 id="photo-title"></h2><button type="button" aria-label="关闭预览" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#close"/></svg></button></div>
+      <img alt="">
+    </div>
+  </dialog>
+</body>
+</html>

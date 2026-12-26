@@ -38,7 +38,7 @@ export function chunks(blocks,limit){
 // A tab has one native request slot. Only the owner of an active call may
 // cancel it. Requests from consecutive selections wait in reading order.
 let tail=Promise.resolve();
-function request(payload,signal){
+export function request(payload,signal){
  const next=tail.then(async()=>{
   signal.throwIfAborted();
   const cancel=()=>call('cancel').catch(()=>{});
