@@ -89,12 +89,12 @@ function asLine(parts,y){
  let text='',last;
  for(const part of (rtl?[...parts].reverse():parts)){
   const gap=last?(rtl?last.x-part.end:part.x-last.end):0;
-  if(last&&(part.space||last.after||gap>=Math.min(last.h,part.h)*.105))text+=joinWords(text,part.s);
+  if(last&&!last.initial&&(part.space||last.after||gap>=Math.min(last.h,part.h)*.105))text+=joinWords(text,part.s);
   text+=part.s;last=part;
  }
  return {x,end,y,h,text,parts};
 }
-function rowsFor(parts){
+function rowsFor(parts,attach=true){
  // Group by baseline, not by overlap of font boxes; overlap occurs on tight lines.
  const rows=[];
  for(const p of parts.sort(byY)){
@@ -105,9 +105,11 @@ function rowsFor(parts){
   r.parts.push(p);r.h=Math.max(r.h,p.h);
  }
  // Reattach small displaced runs, e.g. subscripts and superscripts.
- for(let i=0;i<rows.length;i++){
+ for(let i=0;attach&&i<rows.length;i++){
   const r=rows[i];
-  const base=[rows[i-1],rows[i+1]].filter(b=>b&&b.h>r.h*1.13&&Math.abs(r.y-b.y)<=b.h*.63&&b.parts.length)
+  const base=[rows[i-1],rows[i+1]].filter(b=>b&&b.h>r.h*1.13&&b.h<r.h*2.2&&
+    Math.abs(r.y-b.y)<=b.h*.63&&b.parts.length&&
+    r.parts.every(p=>b.parts.some(q=>Math.max(p.x-q.end,q.x-p.end)<b.h)))
    .sort((a,b)=>Math.abs(a.y-r.y)-Math.abs(b.y-r.y))[0];
   if(base){base.parts.push(...r.parts);r.parts=[]}
  }
@@ -145,9 +147,8 @@ function gutter(rows){
  }
  return cut;
 }
-function flows(rows){
- const cut=gutter(rows);
- if(cut===undefined)return [rows.map(r=>asLine(r.parts,r.y))];
+function flows(rows,splitFirst=false,cut=gutter(rows)){
+ if(cut===undefined)return [(splitFirst?rowsFor(rows.flatMap(r=>r.parts)):rows).map(r=>asLine(r.parts,r.y))];
  const result=[];let group=[],full=[];
  function finishFull(){if(full.length){result.push(full);full=[]}}
  const dense=ls=>ls.some((p,i)=>i&&p.y-ls[i-1].y<=2*Math.max(p.h,ls[i-1].h));
@@ -161,7 +162,11 @@ function flows(rows){
   }
   // Two columns must coexist vertically; a pair of separated captions or
   // labels by themselves do not establish the reading order of a whole page.
-  if(dense(left)&&dense(right)&&Math.min(left.at(-1).y,right.at(-1).y)>Math.max(left[0].y,right[0].y)){
+  const paired=dense(left)&&dense(right)&&Math.min(left.at(-1).y,right.at(-1).y)>Math.max(left[0].y,right[0].y);
+  if(paired||splitFirst&&left.length&&right.length&&group.some(r=>{
+   const a=r.parts.filter(p=>p.x<cut),b=r.parts.filter(p=>p.x>=cut);
+   return a.length&&b.length&&extent(b).x-extent(a).end>r.h*.7;
+  })){
    finishFull();result.push(left,right);
   }else for(const r of group)full.push(asLine(r.parts,r.y));
   group=[];
@@ -169,11 +174,13 @@ function flows(rows){
  for(const r of rows){
   const previous=group.at(-1);
   if(previous&&r.y-previous.y>Math.max(previous.h,r.h)*4)finish();
-  if(r.parts.some(p=>p.x<cut&&p.end>cut-r.h*.2||p.x>=cut&&p.x<cut+r.h*.2)){
+  if(r.parts.some(p=>p.x<cut&&p.end>cut-p.h*.2||p.x>=cut&&p.x<cut+p.h*.2)){
    finish();full.push(asLine(r.parts,r.y));
   }else group.push(r);
  }
- finish();finishFull();return result;
+ finish();finishFull();
+ // First separate the columns. Only then may scripts rejoin a nearby base.
+ return splitFirst?result.map(ls=>rowsFor(ls.flatMap(l=>l.parts)).map(r=>asLine(r.parts,r.y))):result;
 }
 function paragraphBreak(a,b,width){
  if(!a)return false;

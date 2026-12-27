@@ -40,6 +40,36 @@ JUNK = re.compile(
     r"|^页[：:]\s*\d+$|(?:https?://|www\.)|>>cmn_Han[st]<<|<unk>", re.I,
 )
 LOOP = re.compile(r"([\u3400-\u9fffA-Za-z]{1,24})\1{3,}|([\u3400-\u9fffA-Za-z].{4,35})\2{2,}")
+# Use the same verified round trip as citations for short mathematical terms
+# that the offline model otherwise expands into unrelated dates or prose.
+MATH_TERMS = {
+    "moore-penrose pseudoinverse": "Moore–Penrose 伪逆",
+    "pseudoinverse": "伪逆",
+    "cross-entropy": "交叉熵",
+    "softmax": "softmax",
+    "linear projector": "线性投影算子",
+    "null space": "零空间",
+    "joint null space": "联合零空间",
+    "simplex": "单纯形",
+    "simplices": "单纯形",
+    "endmember": "端元",
+    "endmembers": "端元",
+    "spectral unmixing": "光谱解混",
+}
+MATH_TERM = re.compile(
+    r"\b(?:Moore\s*[-–‐‑]\s*Penrose\s+pseudoinverse|pseudoinverse|"
+    r"cross[-–‐‑ ]entropy|softmax|linear projector|(?:joint )?null[-‐‑ ]?space|"
+    r"simplex|simplices|endmembers?|spectral unmixing)\b", re.I,
+)
+# "Simplex" also occurs in non-mathematical texts (e.g. radio channels).
+# A complete paragraph gives the context that a short formula slot lacks.
+GEOMETRY = re.compile(
+    r"\b(?:simplices|tetrahedr\w*|convex|barycentric|affine|facets?|vert(?:ex|ices)|"
+    r"hulls?|mixtures?|abundances?|unmixing|endmembers?|project(?:ed|ion|ing)?|"
+    r"hyperplanes?|volumes?|dimensions?|polytopes?|optimization|topology|geometr\w+|"
+    r"edges?|endpoints?|(?:unit|standard|regular|probability) simplex|"
+    r"simplex (?:method|algorithm|solver|tableau|constraint|projection|fitting))\b", re.I,
+)
 
 
 class UnreliableTranslation(Exception):
@@ -52,6 +82,8 @@ def checked_output(source, translated):
     for pattern in (SUBTITLE, JUNK):
         if pattern.search(translated) and not pattern.search(source):
             raise UnreliableTranslation
+    if "原始内容存档于" in translated and not re.search(r"archiv", source, re.I):
+        raise UnreliableTranslation
     if re.fullmatch(r"[A-Za-z]+", source):
         # An isolated term may be repeated as a list ("水、水、水和水").
         repeated = re.fullmatch(r"([\u3400-\u9fff]{1,10})(?:[，、,和与 ]+\1){2,}[。.]?", translated)
@@ -168,17 +200,28 @@ def clean_zh(text):
     return text
 
 
-def protect(text):
+def protect(text, math_terms=False, geometry=False):
     """Use recoverable citation markers. A failed round trip discards this attempt."""
     refs = {}
-    def marker(match):
+    def marker(match, value=None):
         key = 9181 + len(refs)
         while str(key) in text or f"[{key}]" in refs:
             key += 1
         token = f"[{key}]"
-        refs[token] = match[0]
+        refs[token] = value or match[0]
         return token
-    return REF.sub(marker, text), refs
+    def term(match):
+        name = re.sub(r"\s*[-–‐‑]\s*", "-", match[0].lower())
+        name = " ".join(name.split()).replace("cross entropy", "cross-entropy")
+        name = re.sub(r"null-?space$", "null space", name)
+        if name == "simplex" and (not geometry or re.search(
+                r"\b(?:herpes|virus|duplex|radio|channel|transmission|communications?)\b", text, re.I)):
+            return match[0]
+        return marker(match, MATH_TERMS.get(name))
+    safe = REF.sub(marker, text)
+    if math_terms:
+        safe = MATH_TERM.sub(term, safe)
+    return safe, refs
 
 
 class Translator:
@@ -194,8 +237,17 @@ class Translator:
             inter_threads=1, intra_threads=max(1, min(4, (os.cpu_count() or 4) // 2)))
 
     @lru_cache(maxsize=192)
-    def sentence(self, text):
-        safe, refs = protect(text)
+    def sentence(self, text, geometry=False):
+        safe, refs = protect(text, math_terms=not self.to_english, geometry=geometry)
+        if refs and not self.to_english and MATH_TERM.search(text):
+            # A lone formula label, sometimes preceded by an article, has
+            # no remaining sentence for the model to translate.
+            part = re.fullmatch(r"(?:(?:the|an?) )?(\[\d+\])([.,]?)", safe, re.I)
+            if part and part[1] in refs:
+                return refs[part[1]] + part[2].translate(str.maketrans(".,", "。，"))
+            definition = re.fullmatch(r"(?:denote[sd]?|denoting) (?:the )?(\[\d+\])([.,]?)", safe, re.I)
+            if definition and definition[1] in refs:
+                return "表示" + refs[definition[1]] + definition[2].translate(str.maketrans(".,", "。，"))
         if not re.search(CJK if self.to_english else "[A-Za-z]", safe):
             return text
         if not self.to_english and is_formula(safe):
@@ -255,7 +307,8 @@ class Translator:
                 clauses = re.split(r'(?<=[。！？])\s*', paragraph)
                 result.append(" ".join(self.sentence(part) for part in clauses if part))
             else:
-                result.append("".join(self.sentence(part) for part in sentences(paragraph)))
+                geometry = bool(GEOMETRY.search(paragraph))
+                result.append("".join(self.sentence(part, geometry) for part in sentences(paragraph)))
         return "\n\n".join(result)
 
 

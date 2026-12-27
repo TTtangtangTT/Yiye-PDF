@@ -201,6 +201,11 @@ class imbalance|类别不平衡
 baseline model|基线模型
 benchmark dataset|基准数据集
 loss function|损失函数|损失功能
+cross-entropy|交叉熵
+pseudoinverse|伪逆
+linear projector|线性投影算子|线性投影仪
+affine projector|仿射投影算子|仿射投影仪|叶片投影仪
+null-space projector|零空间投影算子|零空间投影仪|零空间 投影仪
 objective function|目标函数
 activation function|激活函数
 learning rate|学习率
@@ -263,6 +268,11 @@ remote sensing data|遥感数据
 optical imagery|光学影像
 multispectral imagery|多光谱影像|多光谱图像
 hyperspectral imagery|高光谱影像|高光谱图像
+hyperspectral image|高光谱图像|超光谱图像|超谱图像
+super-resolution|超分辨率|超解析度
+endmember|端元|终端成员|末端成员|最终成员|端成员
+spectral unmixing|光谱解混|光谱不混合
+spectral simplex|光谱单纯形|光谱简单x|光谱简单的x
 synthetic aperture radar|合成孔径雷达|综合孔径雷达
 interferometric synthetic aperture radar|干涉合成孔径雷达
 LiDAR|激光雷达

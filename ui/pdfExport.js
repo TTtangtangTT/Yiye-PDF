@@ -1,7 +1,10 @@
 import {call,download} from './common.js';
-import {pageLayout,textOf} from './pageLayout.js';
+import {pageLayout,textOf,slotKey} from './pageLayout.js';
 import {removeTranslatedText} from './pageInk.js';
-import {measurer,fitBlock,companionSheets} from './typeset.js';
+import {measurer,fitBlock,fitParagraph,companionSheets} from './typeset.js';
+import {recoverRuns} from './recoverRuns.js';
+
+export const layoutVersion=2;
 
 let loading;
 async function library(){
@@ -44,6 +47,7 @@ async function printSheets(sheets,signal,lib){
    t.setAttribute('font-family',line.style.font);
    t.setAttribute('font-weight',line.style.bold?'700':'400');
    t.setAttribute('font-size',line.size);
+   if(line.tracking)t.setAttribute('letter-spacing',line.tracking);
    t.setAttribute('fill',line.colour);
    t.setAttribute('transform','translate('+line.x+' '+line.y+') scale('+line.ratio+' 1)');
    page.append(t);
@@ -81,16 +85,52 @@ async function addSheets(out,sheets,signal,lib){
  sheets.length=0;
 }
 
-// Legacy results have no placement map. Only reuse one-to-one paragraphs.
-// If boundaries changed, preserve the original page and include the saved
-// translation in a companion sheet without making another API request.
-function resolveRuns(row,blocks){
- if(row.runs?.length===blocks.length&&row.text===textOf(blocks))return row.runs;
- const source=row.text.split(/\n\s*\n/),target=row.translation.split(/\n\s*\n/);
- if(source.length!==target.length||blocks.length!==source.length)return null;
- const compact=s=>s.replace(/\s/g,'').normalize('NFKC');
- if(!blocks.every((b,i)=>compact(b.text)===compact(source[i])))return null;
- return target;
+// One page may have been translated before the writer knew its geometry.
+// Store a separate print map so that the original side-by-side notes survive.
+export function resolveRuns(row,blocks){
+ const source=textOf(blocks);
+ for(const saved of [row.printMap,row]){
+  if(saved?.sourceKey&&saved.sourceKey!==slotKey(blocks))continue;
+  if(saved?.text!==source||!Array.isArray(saved.runs)||saved.runs.length!==blocks.length||
+    !saved.runs.every((s,i)=>s==null||typeof s==='string'&&!blocks[i].keep))continue;
+  // Old and new runs can join to the same source even when a variable moved
+  // from prose into a protected formula. Check the translated boundary too.
+  if(saved===row?textOf(blocks,saved.runs)===row.translation:saved.version===layoutVersion)return saved.runs;
+ }
+ return null;
+}
+export function needsLayout(row){
+ return !!row?.translation&&!row.ocr&&(row.printMap?.version===layoutVersion?
+  !!row.printMap.partial:row.layoutVersion!==layoutVersion);
+}
+export async function planLayout(pdf,set,signal,status){
+ const plan={pages:[],matches:0,missing:0,unreadable:[]};
+ let measure;
+ for(const row of Object.values(set.pages)){
+  if(!needsLayout(row))continue;
+  const {n}=row;
+  signal.throwIfAborted();
+  status('正在核对第 '+n+' 页的栏位和公式');
+  const layout=await pageLayout(pdf,n).catch(()=>null);
+  signal.throwIfAborted();
+  if(!layout){plan.unreadable.push(n);continue}
+  const {blocks}=layout;
+  const direct=resolveRuns(row,blocks);
+  if(direct&&!row.printMap?.partial)continue;
+  // A legacy translation may have moved a whole clause across a formula.
+  // Count it as reusable only if it fits at its actual destination.
+  const runs=direct?.slice()||recoverRuns(row,blocks,(b,t)=>!!fitBlock(b,t,measure??=measurer()));
+  const pending=[];
+  for(const [i,b] of blocks.entries()){
+   if(b.keep)continue;
+   if(runs[i])plan.matches++;
+   else pending.push(i);
+  }
+  plan.missing+=pending.length;
+  plan.pages.push({n,blocks,runs,pending});
+  await new Promise(ok=>setTimeout(ok,0));
+ }
+ return plan;
 }
 function masksFor(slots,removed){
  const masks=[];
@@ -107,22 +147,49 @@ async function composePage(pdf,out,row,measure,lib){
  const n=row.n;
  if(row.ocr)return {extra:[row.translation]};
  const layout=await pageLayout(pdf,n).catch(()=>null);
- if(!layout)return {extra:[row.translation]};
+ if(!layout)return {extra:[],unplaced:true};
  const {view,blocks,ink}=layout;
  const runs=resolveRuns(row,blocks);
- if(!runs)return {extra:[row.translation]};
- const extra=[],lines=[],slots=[],ids=new Set();
- for(const [i,b] of blocks.entries()){
-  if(b.keep||!runs[i]||runs[i].trim()===b.text.trim())continue;
-  const fit=fitBlock(b,runs[i],measure);
-  if(!fit){extra.push(runs[i]);continue}
-  lines.push(...fit);slots.push(...b.slots);
-  for(const s of b.slots)for(const id of s.ids)ids.add(id);
+ if(!runs)return {extra:[],unplaced:true};
+ function arrange(flow){
+  const lines=[],slots=[],ids=new Set(),moves=new Map();
+  let skipped=0;
+  function replace(b){
+   slots.push(...b.slots);
+   for(const s of b.slots)for(const id of s.ids)ids.add(id);
+  }
+  const fixed=part=>part?.keep&&!part.atom;
+  for(let i=0;i<blocks.length;i++){
+   const b=blocks[i];
+   if(flow&&b.paragraph!=null&&!fixed(b)&&(blocks[i-1]?.paragraph!==b.paragraph||fixed(blocks[i-1]))){
+    let end=i+1;
+    while(blocks[end]?.paragraph===b.paragraph&&!fixed(blocks[end]))end++;
+    // Following text may flow away from an anchored symbol. Text leading
+    // into one must still arrive at its original position.
+    if(end>i+1&&blocks[end]?.paragraph!==b.paragraph){
+     const group=blocks.slice(i,end);
+     const fit=fitParagraph(group,runs.slice(i,end),measure,ink);
+     if(fit){
+      for(const [index,motion] of fit.moves)moves.set(index,motion);
+      for(const part of group)if(!part.keep)replace(part);
+      lines.push(...fit.lines);i=end-1;continue;
+     }
+    }
+   }
+   if(b.keep)continue;
+   if(!runs[i]){skipped++;continue}
+   if(runs[i].trim()===b.text.trim())continue;
+   const fit=fitBlock(b,runs[i],measure,ink);
+   if(!fit){skipped++;continue}
+   lines.push(...fit);replace(b);
+  }
+  if(!lines.length)return {extra:[],skipped};
+  const removed=removeTranslatedText(out,out.getPage(n-1),ink,ids,lib,moves);
+  if(!removed)return null;
+  const masks=masksFor(slots,removed);
+  return {sheet:{view,n,width:view.width,height:view.height,lines,masks},extra:[],skipped};
  }
- if(!lines.length)return {extra};
- const removed=removeTranslatedText(out,out.getPage(n-1),ink,ids,lib);
- const masks=masksFor(slots,removed);
- return {sheet:{view,n,width:view.width,height:view.height,lines,masks},extra};
+ return arrange(true)||arrange(false);
 }
 
 export async function exportTranslation(pdf,set,file,signal,status){
@@ -132,14 +199,17 @@ export async function exportTranslation(pdf,set,file,signal,status){
  catch{throw Error('无法写入这份 PDF 的副本。请检查文件是否加密或损坏，仍可导出双语笔记。')}
  const count=out.getPageCount(),measure=measurer();
  const sheets=[],extras=[],missing=[];
- let placed=0,companion=0;
+ let placed=0,companion=0,kept=0;
+ const affected=[];
  for(let i=set.from;i<=set.to;i++){
   signal.throwIfAborted();
   const row=set.pages[i];
   if(!row?.translation){missing.push(i);continue}
   status('正在排版第 '+i+' 页');
-  const {sheet,extra}=await composePage(pdf,out,row,measure,lib);
+  const {sheet,extra,skipped,unplaced}=await composePage(pdf,out,row,measure,lib);
   signal.throwIfAborted();
+  if(unplaced)missing.push(i);
+  if(skipped){kept+=skipped;affected.push(i)}
   if(sheet){sheets.push(sheet);placed++}
   if(extra.length)extras.push({n:i,extra});
   if(sheets.length>=16)await addSheets(out,sheets,signal,lib);
@@ -151,7 +221,7 @@ export async function exportTranslation(pdf,set,file,signal,status){
    if(sheets.length>=16)await addSheets(out,sheets,signal,lib);
   }
  }
- if(!placed&&!companion)throw Error('没有可写入 PDF 的译文。请检查所选语言和页码，扫描件可尝试开启英文 OCR。');
+ if(!placed&&!companion)throw Error('没有能排入原版面的译文。请补译、重新翻译或导出双语笔记。扫描件可启用英文 OCR。');
  status('正在合成 PDF');
  await addSheets(out,sheets,signal,lib);
  signal.throwIfAborted();
@@ -160,6 +230,8 @@ export async function exportTranslation(pdf,set,file,signal,status){
  signal.throwIfAborted();
  const pages=set.from===1&&set.to===count?'':'（第 '+set.from+'–'+set.to+' 页）';
  download(file.replace(/\.pdf$/i,'')+' - 译文'+pages+'.pdf',data,'application/pdf');
- return [placed?'已按原版式排入 '+placed+' 页':'',companion?'另有 '+companion+' 页译文附在文末':'',
-  missing.length?missing.length+' 页未译，已保留原页':''].filter(Boolean).join('，');
+ const affectedLabel=affected.length>8?affected.slice(0,8).join('、')+' 等页':affected.join('、')+' 页';
+ return [placed?'已按原版式排入 '+placed+' 页':'',companion?'另有 '+companion+' 页 OCR 译文附在文末':'',
+  kept?'第 '+affectedLabel+'共 '+kept+' 处保留原文，可对照双语笔记':'',
+  missing.length?missing.length+' 页未译或无法定位，已保留原页':''].filter(Boolean).join('，');
 }

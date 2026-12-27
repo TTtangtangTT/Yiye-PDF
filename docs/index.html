@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2faf6">
-  <meta name="description" content="译页是 Windows 上的英文论文 PDF 阅读器，支持选段对照、全文翻译、PDF 导出和标注。自带离线中英翻译模型，可接入 DeepSeek。仅限非商业使用。">
+  <meta name="description" content="译页是 Windows 上的英文论文 PDF 阅读器。选段翻译、中英对照，也可按原栏导出整篇译文，保留已识别的公式和图表。自带离线模型，可接入 DeepSeek。仅限非商业使用。">
   <meta name="referrer" content="no-referrer">
   <meta property="og:title" content="译页 · 英文论文阅读器">
-  <meta property="og:description" content="在 PDF 中划词、读译文，也可以把整篇论文翻译后另存为 PDF。">
+  <meta property="og:description" content="在 PDF 里选段对照，也能翻译整篇论文。导出时保留双栏，中文按段落自然换行。">
   <meta property="og:image" content="https://tttangtangtt.github.io/Yiye-PDF/reader.png">
   <meta property="og:url" content="https://tttangtangtt.github.io/Yiye-PDF/">
   <meta property="og:type" content="website">
@@ -47,9 +47,9 @@
       <div class="ribbon" aria-hidden="true"></div>
       <div class="wrap lead">
         <div class="intro">
-          <p class="platform"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#window"/></svg> Windows 桌面版<span></span><a href="https://github.com/TTtangtangTT/Yiye-PDF/releases/tag/v1.5.0" aria-label="查看 v1.5.0 更新公告">v1.5.0</a></p>
+          <p class="platform"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#window"/></svg> Windows 桌面版<span></span><a href="https://github.com/TTtangtangTT/Yiye-PDF/releases/tag/v1.5.1">v1.5.1 更新公告 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></a></p>
           <h1 id="headline">英文论文阅读器</h1>
-          <p class="summary">在 PDF 里拖选一段英文，译页会在右侧显示中文。选中译文里的词或短句，就能找到对应的原文。也可以翻译整篇论文，另存为 PDF。</p>
+          <p class="summary">在 PDF 里拖选英文，右侧就会显示中文。选中译文里的词或短句，可以回到原文核对。翻译整篇论文时，中文按段落自然换行，保留双栏、公式和图表。</p>
           <div class="actions">
             <a class="button primary" href="https://github.com/TTtangtangTT/Yiye-PDF/releases/latest/download/Yiye-Windows-x64.zip"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#download"/></svg>下载 Windows 版</a>
             <a class="button secondary" href="Yiye-Guide.pdf"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#book"/></svg>使用指南</a>
@@ -81,7 +81,7 @@
           </a>
           <a class="step" href="whole.png" data-name="全文翻译与 PDF 导出">
             <span class="number">03</span>
-            <span><strong>全文翻译</strong><span class="explain">在「全文」里点「翻译并导出 PDF」。译文会排回原来的栏内，已识别的公式和图表留在原处，放不下的段落附在文末。</span></span>
+            <span><strong>全文翻译</strong><span class="explain">在「全文」里点「翻译并导出 PDF」。中文从原段落起点按栏宽换行，行内短公式跟着正文走。</span></span>
           </a>
           <a class="step" href="appearance.png" data-name="主题色与字体">
             <span class="number">04</span>
@@ -130,7 +130,22 @@
         <details>
           <summary>全文翻译会覆盖我的 PDF 吗？</summary>
           <p>译页会让你另存一份副本。翻译整篇或指定页面时，原 PDF 都会保留。未选的页保持原样，原有页码和分栏也会保留。</p>
-          <p>文字层清晰的论文通常可以原位排版。识别出的公式、表格和插图保留原样。译文过长或无法定位时，会附在文末并标明来源页。复杂的上下标和混排公式请对照原稿核实。</p>
+          <p>独立公式、图表和算法留在原处。译文放不下或无法定位时，对应位置保留原文，导出后会提示。只有扫描页的 OCR 译文会附在文末。复杂公式请对照原稿核实。</p>
+        </details>
+        <details id="paragraph-wrap">
+          <summary>以前导出的中文有大段空白，需要重新翻译吗？</summary>
+          <p>用 v1.5.1 打开英文原稿，进入「全文」，点「导出译文 PDF」。已保存完整排版记录的页面会直接使用新排版，无需再调用模型。</p>
+          <p>新版保留段落起点，中文在原栏内自然换行。短公式可以带着上下标一起换行。部分根式、分式带有单独绘制的横线，会优先留在原处，附近可能仍有空白。</p>
+        </details>
+        <details id="retry-paragraphs">
+          <summary>在线翻译提示有段落待重试，怎么办？</summary>
+          <p>模型有时会漏掉短句，或返回空白译文、重复编号。译页按编号排版，先保存能够匹配的段落。整批都没有有效编号时，会请你重试这一批。</p>
+          <p>核对待重试段数和最多追加的请求次数，再点「分批重试」。在线重试可能产生额外费用。也可先取消，稍后用相同的页码范围、语言和模型点「继续翻译并导出 PDF」。</p>
+        </details>
+        <details id="restore-layout">
+          <summary>旧版导出的双栏论文变成了单栏，怎么重新导出？</summary>
+          <p>用 v1.5.1 或更高版本打开英文原稿，进入右侧「全文」，点「按原版式导出译文 PDF」。如果换过模型或只翻译了部分页面，点「按原版式导出已译页」。</p>
+          <p>旧记录缺少位置信息时，译页会显示匹配结果。选「仅排入已匹配译文」不会调用模型，其余位置保留原文。选「补译并导出」只补译未匹配的正文，原有双语笔记会保留。在线补译可能产生费用，确认前请核对模型和数量。</p>
         </details>
         <details>
           <summary>扫描件、加密文件也能翻译吗？</summary>
@@ -144,7 +159,7 @@
         <details>
           <summary>可以接入自己的 DeepSeek 吗？</summary>
           <p>点右上角齿轮，选择「DeepSeek 官方 API」。填写自己的 API Key，点「获取模型」，选好模型后保存。其他服务可选「自定义接口 · OpenAI 兼容」。回到右下角，点「切回离线」即可使用本机模型。</p>
-          <p>在线翻译会把待译文字和匹配的术语发给所选服务，可能按用量计费。在线全文翻译会先请你确认。已完成的译文可以重复导出，无需再次翻译。</p>
+          <p>在线翻译会把待译文字和匹配的术语发给所选服务，可能按用量计费。在线全文翻译和旧记录补译都会先请你确认。重复导出已排好版的译文不会再调用模型。</p>
         </details>
         <details>
           <summary>字体和主题色会影响导出的 PDF 吗？</summary>

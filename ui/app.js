@@ -641,7 +641,7 @@ $('localNow').onclick=()=>saveEngine({mode:'local'}).catch(fail);
 $('about').onclick=()=>{
  const linkIcon='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>';
  modal('关于译页',`<div class="aboutInfo">
-  <div class="aboutName"><div><strong>译页</strong><span>v1.5.0</span><small>英文文献阅读器</small></div>
+  <div class="aboutName"><div><strong>译页</strong><span>v1.5.1</span><small>英文文献阅读器</small></div>
    <button type="button" id="aboutChanges" aria-controls="releaseText" aria-expanded="false">更新公告</button>
   </div>
   <div class="usageNote"><strong>仅限非商业使用</strong>
@@ -654,11 +654,13 @@ $('about').onclick=()=>{
   <div id="licenseDetails">
    <div id="licenseText" role="region" tabindex="0" aria-label="译页非商业使用许可全文">正在读取许可…</div>
    <section id="releaseText" tabindex="0" aria-label="更新公告" hidden>
-    <h3>v1.5.0 更新公告</h3>
-    <h4>翻译整篇论文并另存为 PDF</h4>
-    <p>在「全文」里点「翻译并导出 PDF」。正文按原栏排版，保留识别出的公式、图表和页码。扫描件的 OCR 译文和放不下的段落附在文末。再次导出可以直接使用已保存的译文。</p>
-    <h4>自选主题色和字体</h4>
-    <p>点工具栏的「外观」，可以分别设置界面和阅读字体，调整字号、行距和粗细。保留默认绿色，支持自定义颜色和跟随系统切换深浅模式。</p>
+    <h3>v1.5.1 更新公告</h3>
+    <h4>中文按段落自然换行</h4>
+    <p>双栏论文保留原栏和段落起点，中文按可用宽度换行，减少半行空白。行内短公式可随正文整体换行，上下标跟随原符号。独立公式和图表留在原处。</p>
+    <h4>只重试未匹配的段落</h4>
+    <p>在线全文翻译会按编号把译文放回原位。遇到漏段、空段或重复编号，先保存已匹配的部分。点「分批重试」前可查看请求次数上限和费用提示，也可以取消，稍后继续。</p>
+    <h4>重新导出旧译文</h4>
+    <p>打开英文原稿，在「全文」里重新导出即可使用新版排版。旧记录缺少位置信息时，可只排入匹配的译文，或补译缺少的部分。放不下的段落保留原文，导出后会提示页码。</p>
    </section>
   </div>
   <div class="aboutFooter">

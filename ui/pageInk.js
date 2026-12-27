@@ -9,8 +9,8 @@ function multiply([a,b,c,d,x,y],[A,B,C,D,X,Y]){
 }
 const fontOf=(page,name)=>page.commonObjs.has(name)?page.commonObjs.get(name):null;
 export async function inspectInk(page,view,items){
- const rectangles=[],ops=[],spans=[],fonts=new Map();
- let chars='',seen='',depth=0,state={matrix:unit,colour:'#202124',size:0,word:0,char:0,mode:0},stack=[];
+ const rectangles=[],rules=[],obstacles=[],ops=[],spans=[],fonts=new Map();
+ let chars='',seen='',depth=0,state={matrix:unit,text:unit,scale:1,rise:0,colour:'#202124',size:0,word:0,char:0,mode:0},stack=[];
  for(const item of items){
   const from=chars.length;chars+=compact(item.str);
   spans.push({from,to:chars.length});
@@ -21,6 +21,11 @@ export async function inspectInk(page,view,items){
   const [x,y,r,t]=box,xx=[a*x,a*r],yy=[c*y,c*t],bb=[b*x,b*r],dd=[d*y,d*t];
   const left=Math.min(...xx)+Math.min(...yy)+e,top=Math.min(...bb)+Math.min(...dd)+f;
   const w=Math.abs(a*(r-x))+Math.abs(c*(t-y)),h=Math.abs(b*(r-x))+Math.abs(d*(t-y));
+  // Fractions, radicals and overbars may have a path only a fraction of
+  // a point high. Never move the glyphs away from their accompanying ink.
+  if((w>.15||h>.15)&&w*h<view.width*view.height*.82&&obstacles.length<6000)
+   obstacles.push({left,top,right:left+w,bottom:top+h});
+  if(!image&&w>view.width*.22&&h<2&&rules.length<1000)rules.push({left,right:left+w,y:top+h/2});
   if(w>3&&h>3&&w*h<view.width*view.height*.82&&rectangles.length<4000)
    rectangles.push({left,top,right:left+w,bottom:top+h,image});
  }
@@ -31,6 +36,11 @@ export async function inspectInk(page,view,items){
    case OPS.save:stack.push({...state});break;
    case OPS.restore:state=stack.pop()||state;break;
    case OPS.transform:state.matrix=multiply(state.matrix,p);break;
+   case OPS.beginText:state.text=unit;break;
+   case OPS.setTextMatrix:state.text=p.length===1?p[0]:p;break;
+   case OPS.setHScale:state.scale=p[0]/100;break;
+   case OPS.setTextRise:state.rise=p[0];break;
+   case OPS.clip:case OPS.eoClip:state.clipped=true;break;
    case OPS.paintFormXObjectBegin:
     depth++;stack.push({...state});if(p[0])state.matrix=multiply(state.matrix,p[0]);break;
    case OPS.paintFormXObjectEnd:depth--;state=stack.pop()||state;break;
@@ -57,8 +67,13 @@ export async function inspectInk(page,view,items){
      glyphs.push({from:start,to:seen.length,x,end:advance,code:g.originalCharCode});
     }
     // Text inside a reusable Form XObject is never edited in place.
-    if(depth===0)ops.push({from,to:seen.length,advance,glyphs,colour:state.colour,
-      safe:size>0&&font&&!font.vertical&&!font.isType3Font&&mode<=2&&Number.isFinite(advance)});
+    if(depth===0){
+     const [a,b,c,d]=multiply(multiply(view.transform,state.matrix),state.text);
+     const safe=size>0&&!!font&&!font.vertical&&!font.isType3Font&&mode<=2&&Number.isFinite(advance);
+     const canShift=safe&&!state.clipped&&a>0&&d<0&&state.scale>0&&Math.abs(b)+Math.abs(c)<1e-6;
+     ops.push({from,to:seen.length,advance,glyphs,colour:state.colour,safe,
+      shift:canShift?{xUnit:a*size*state.scale/1000,yUnit:d,rise:state.rise}:null});
+    }
     break;
    }
   }
@@ -69,7 +84,32 @@ export async function inspectInk(page,view,items){
   while(j<ops.length&&ops[j].to<=s.from)j++;
   if(match&&ops[j]?.from<s.to){s.colour=ops[j].colour;s.op=j}
  }
- return {rectangles,fonts,spans,ops:match?ops:[]};
+ return {rectangles,rules,obstacles,fixed:obstacles.length>=6000,fonts,spans,ops:match?ops:[]};
+}
+
+// Return complete text-show operations only. If part of an operand also
+// draws unrelated text, or a Form owns it, the formula stays anchored.
+export function movableOps(ink,ids){
+ const covered=new Map();
+ for(const id of ids){
+  const span=ink.spans[id];
+  if(!span||span.op==null||span.to<=span.from)return null;
+  let cursor=span.from;
+  for(let j=span.op;cursor<span.to;j++){
+   const op=ink.ops[j];
+   if(!op?.shift||op.from>cursor)return null;
+   if(op.to<=cursor)continue;
+   const end=Math.min(span.to,op.to);
+   covered.set(j,(covered.get(j)||0)+end-cursor);
+   cursor=end;
+  }
+ }
+ for(const [i,n] of covered)if(n!==ink.ops[i].to-ink.ops[i].from)return null;
+ // A missing operation inside an expression can be its raised radical
+ // sign or another detached glyph. Never move just the operands.
+ const indices=[...covered.keys()].sort((a,b)=>a-b);
+ if(!indices.length||indices.at(-1)-indices[0]+1!==indices.length)return null;
+ return indices;
 }
 
 // Convert cuts in a mixed text string to exact glyph edges. Whitespace and
@@ -206,11 +246,12 @@ function partialOperand(bytes,op,selected){
  return '['+output.join(' ')+'] TJ';
 }
 
-export function removeTranslatedText(out,page,ink,ids,lib){
+export function removeTranslatedText(out,page,ink,ids,lib,moves){
  const {ops,spans}=ink;
- if(!ops.length||!ids.size)return new Set();
+ const fallback=()=>moves?.size?null:new Set();
+ if(!ops.length||!ids.size)return fallback();
  const contents=page.node.Contents();
- if(!contents)return new Set();
+ if(!contents)return fallback();
  const list=contents instanceof lib.PDFArray?contents.asArray().map(r=>out.context.lookup(r)):[contents];
  let streams;
  try{
@@ -219,17 +260,31 @@ export function removeTranslatedText(out,page,ink,ids,lib){
    if(!shows)throw Error('Unsupported stream');
    return {raw,data,shows};
   });
- }catch{return new Set()}
- if(streams.reduce((n,s)=>n+s.shows.length,0)!==ops.length)return new Set();
+ }catch{return fallback()}
+ if(streams.reduce((n,s)=>n+s.shows.length,0)!==ops.length)return fallback();
  // TJ with the original advance preserves the pen for adjacent maths.
  const coverage=new Map();
  const result=out.context.obj([]);
- let index=0,j=0;
+ let index=0,j=0,moved=0;
+ const encoder=new TextEncoder();
  for(const {data,shows,raw} of streams){
   const chunks=[];let at=0;
   for(const show of shows){
-   const op=ops[index++];
+   const motion=moves?.get(index),op=ops[index++];
    if(!op.safe||op.from===op.to)continue;
+   if(motion){
+    // Keep the original encoded operand and font. Opposite adjustments
+    // restore both the text pen and the rise before the next operation.
+    if(!op.shift)return null;
+    const {xUnit,yUnit,rise}=op.shift;
+    const dx=motion.dx/xUnit,dy=motion.dy/yUnit;
+    if(!Number.isFinite(dx+dy+rise)||Math.abs(dx)>1e7||Math.abs(dy)>1e5)return null;
+    chunks.push(data.subarray(at,show.start),
+     encoder.encode(' '+(rise+dy).toFixed(6)+' Ts ['+(-dx).toFixed(6)+'] TJ '),
+     data.subarray(show.start,show.end),
+     encoder.encode(' ['+dx.toFixed(6)+'] TJ '+rise.toFixed(6)+' Ts '));
+    at=show.end;moved++;continue;
+   }
    while(j<spans.length&&spans[j].to<=op.from)j++;
    const selected=[];
    let covered=0;
@@ -243,7 +298,7 @@ export function removeTranslatedText(out,page,ink,ids,lib){
     partialOperand(data.subarray(show.start,show.end),op,selected);
    if(!replacement)continue;
    for(const {k,n} of selected)coverage.set(k,(coverage.get(k)||0)+n);
-   chunks.push(data.subarray(at,show.start),new TextEncoder().encode(replacement));
+   chunks.push(data.subarray(at,show.start),encoder.encode(replacement));
    at=show.end;
   }
   if(!chunks.length){result.push(out.context.getObjectRef(raw)||out.context.register(raw));continue}
@@ -252,6 +307,10 @@ export function removeTranslatedText(out,page,ink,ids,lib){
   let pos=0;for(const c of chunks){merged.set(c,pos);pos+=c.length}
   result.push(out.context.register(out.context.flateStream(merged)));
  }
+ const removed=new Set([...ids].filter(i=>coverage.get(i)===spans[i].to-spans[i].from));
+ // A mask for unremoved prose could erase a moved symbol. Commit only
+ // if every requested edit succeeded, otherwise retry with fixed ink.
+ if(moves?.size&&(moved!==moves.size||removed.size!==ids.size))return null;
  page.node.set(lib.PDFName.of('Contents'),result);
- return new Set([...ids].filter(i=>coverage.get(i)===spans[i].to-spans[i].from));
+ return removed;
 }
